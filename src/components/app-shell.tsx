@@ -4,21 +4,19 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Menu, X, LogOut } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { navFor } from "@/lib/nav";
+import { NAV_ITEMS } from "@/lib/nav";
 import { ROLE_LABELS } from "@/lib/roles";
 import { initials } from "@/lib/format";
-import { GlobalSearch } from "@/components/global-search";
 import { Logo } from "@/components/logo";
-import { BackupReminder } from "@/components/backup-reminder";
-import { SchoolTheme } from "@/components/school-theme";
 import { ChangePasswordButton } from "@/components/change-password-button";
 import { PrintButton, PrintLetterhead, PrintStyles } from "@/components/print-chrome";
-import { switchSchool, type CurrentUser } from "@/lib/session";
+import { SubscriptionBanner } from "@/components/subscription-banner";
+import type { CurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export function AppShell({ user, children }: { user: CurrentUser; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const items = navFor(user.role, user.permissions);
+  const items = NAV_ITEMS;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -38,33 +36,18 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
         <Logo
           className="h-11 w-11 border border-primary-foreground/30"
           initialsClassName="text-[11px]"
-          name={user.school?.name ?? null}
-          logoPath={user.school?.logo_path ?? null}
+          name={user.organization?.name ?? null}
+          logoPath={user.organization?.logo_url ?? null}
         />
         <div className="min-w-0">
           <div className="font-serif text-[17px] leading-tight text-primary-foreground">
-            {user.school?.short_name || user.school?.name || "Établissement"}
+            {user.organization?.name ?? "Mon espace"}
           </div>
-          {user.memberships.length > 1 ? (
-            <select
-              aria-label="Changer d'école"
-              value={user.school?.id ?? ""}
-              onChange={(e) => switchSchool(e.target.value)}
-              className="mt-1 max-w-full rounded bg-primary-foreground/10 px-1 py-0.5 text-[11px] text-primary-foreground"
-            >
-              {user.memberships.map((m) => (
-                <option key={m.school_id} value={m.school_id} className="text-foreground">
-                  {m.school.name}
-                </option>
-              ))}
-            </select>
-          ) : null}
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-3">
         {items.map((item) => {
-          const active =
-            item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+          const active = pathname.startsWith(item.to);
           return (
             <Link
               key={item.to}
@@ -90,7 +73,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium text-primary-foreground">{user.fullName}</span>
             <span className="block truncate text-[11px] text-primary-foreground/65">
-              {user.role ? ROLE_LABELS[user.role] : "Sans rôle"}
+              {ROLE_LABELS.owner}
             </span>
           </span>
           <button
@@ -110,7 +93,6 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
   return (
     <div className="min-h-screen bg-background">
       <PrintStyles />
-      <SchoolTheme school={user.school} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-primary bg-primary lg:block print:hidden">
         {sidebar}
       </aside>
@@ -147,12 +129,11 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           >
             <Menu className="h-4 w-4" />
           </button>
-          <GlobalSearch permissions={user.permissions} />
           <PrintButton />
         </header>
         <main className="mx-auto max-w-[1240px] space-y-8 px-4 py-6 md:px-6 md:py-8">
           <PrintLetterhead userName={user.fullName} />
-          {user.role === "admin" ? <BackupReminder /> : null}
+          <SubscriptionBanner user={user} />
           {children}
         </main>
       </div>

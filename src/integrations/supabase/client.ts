@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
-import { getActiveSchoolId } from '../../lib/active-school';
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
@@ -20,14 +19,6 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     // New Supabase API keys are opaque strings, not bearer JWTs.
     if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
       headers.delete('Authorization');
-    }
-
-    // École active : transmise dans x-client-info (déjà autorisé par CORS).
-    // La base ne l'accepte que si le compte est membre de cette école.
-    const schoolId = getActiveSchoolId();
-    if (schoolId) {
-      const info = (headers.get('x-client-info') ?? '').replace(/\s*school=[0-9a-fA-F-]{36}/g, '');
-      headers.set('x-client-info', `${info} school=${schoolId}`.trim());
     }
 
     headers.set('apikey', supabaseKey);

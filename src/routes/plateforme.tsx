@@ -1,12 +1,30 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { createAccounts, type AccountResult } from "@/lib/platform.functions";
+import {
+  BUTTON_OUTLINE_CLASS,
+  ErrorBlock,
+  Kpi,
+  KpiGrid,
+  LoadingBlock,
+  PageHeader,
+  Section,
+  Tag,
+} from "@/components/kit";
 import { ChangePasswordButton } from "@/components/change-password-button";
+import { dateFr, money } from "@/lib/format";
+import { PAYMENT_METHODS, STATE_LABELS } from "@/lib/subscription";
+import type { SubscriptionState } from "@/lib/session";
+import { parseOrThrow, rejectionSchema } from "@/lib/validation";
 
+/**
+ * Espace de la plateforme (super-administrateur) : vérification manuelle des paiements d'abonnement,
+ * suspension / réactivation des comptes. Il ne lit jamais les données métier des clients :
+ * les fonctions admin_* ne renvoient que des informations de compte et d'abonnement.
+ */
 export const Route = createFileRoute("/plateforme")({
   ssr: false,
   head: () => ({ meta: [{ title: "Plateforme" }, { name: "robots", content: "noindex" }] }),
@@ -17,368 +35,348 @@ export const Route = createFileRoute("/plateforme")({
   component: PlatformPage,
 });
 
-// Appels aux fonctions de la base non encore présentes dans les types générés.
-type Rpc = (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
-const rpc: Rpc = (fn, args) => (supabase as unknown as { rpc: Rpc }).rpc(fn, args);
+const KEYS = {
+  access: ["platform", "access"],
+  stats: ["platform", "stats"],
+  pending: ["platform", "pending-payments"],
+  orgs: ["platform", "organizations"],
+  regs: ["platform", "registrations"],
+} as const;
 
-type SchoolRow = { id: string; slug: string; name: string; city: string | null; status: string; members: number };
-type MemberRow = {
-  user_id: string;
-  email: string | null;
-  full_name: string | null;
-  role: string;
-  status: string;
-  cycles: string[];
-};
-
-const ROLE_FR: Record<string, string> = {
-  founder: "Fondateur",
-  director: "Directeur",
-  secretary: "Secrétaire",
-  teacher: "Enseignant",
-  primary: "Primaire",
-};
-
-const ROLE_INPUT: Record<string, string> = {
-  fondateur: "founder",
-  directeur: "director",
-  directrice: "director",
-  secretaire: "secretary",
-  secrétaire: "secretary",
-  enseignant: "teacher",
-  professeur: "teacher",
-  primaire: "primary",
-};
-
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+function methodLabel(value: string): string {
+  return PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value;
 }
 
-const input =
-  "h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20";
-const btn =
-  "h-10 rounded-md bg-primary px-4 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60";
-const btnGhost = "h-9 rounded-md border border-border px-3 text-[13px] hover:bg-muted";
-
 function PlatformPage() {
-  const qc = useQueryClient();
-  const [selected, setSelected] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const refreshAll = () => queryClient.invalidateQueries({ queryKey: ["platform"] });
 
-  const superQ = useQuery({
-    queryKey: ["is-super-admin"],
+  const access = useQuery({
+    queryKey: KEYS.access,
     queryFn: async () => {
-      const { data } = await rpc("is_super_admin");
+      const { data, error } = await supabase.rpc("is_super_admin");
+      if (error) throw new Error(error.message);
       return data === true;
     },
   });
+  const enabled = access.data === true;
 
-  const schoolsQ = useQuery({
-    queryKey: ["platform-schools"],
-    enabled: superQ.data === true,
+  const stats = useQuery({
+    queryKey: KEYS.stats,
+    enabled,
     queryFn: async () => {
-      const { data, error } = await rpc("admin_list_schools");
+      const { data, error } = await supabase.rpc("admin_platform_stats");
       if (error) throw new Error(error.message);
-      return (data ?? []) as SchoolRow[];
+      return data as Record<string, number>;
     },
   });
-
-  if (superQ.isPending) return <div className="p-8 text-[14px]">Chargement…</div>;
-  if (!superQ.data) {
-    return (
-      <div className="p-8 text-[14px]">
-        <p className="font-medium">Accès refusé.</p>
-        <p className="mt-2 text-muted-foreground">Cet espace est réservé au super-administrateur de la plateforme.</p>
-      </div>
-    );
-  }
-
-  const schools = schoolsQ.data ?? [];
-  const current = schools.find((s) => s.id === selected) ?? null;
-
-  return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-[26px] tracking-tight text-brand-blue">Plateforme — écoles</h1>
-        <div className="flex gap-2">
-          <ChangePasswordButton className={btnGhost} />
-          <button
-            className={btnGhost}
-            onClick={() => supabase.auth.signOut().then(() => window.location.assign("/auth"))}
-          >
-            Se déconnecter
-          </button>
-        </div>
-      </header>
-
-      <CreateSchool
-        onCreated={(id) => {
-          qc.invalidateQueries({ queryKey: ["platform-schools"] });
-          setSelected(id);
-        }}
-      />
-
-      <section>
-        <h2 className="mb-3 text-[16px] font-medium">Écoles ({schools.length})</h2>
-        {schools.length === 0 ? (
-          <p className="text-[14px] text-muted-foreground">Aucune école pour l'instant. Créez la première ci-dessus.</p>
-        ) : (
-          <ul className="divide-y rounded-md border border-border">
-            {schools.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-[14px]">
-                <div>
-                  <span className="font-medium">{s.name}</span>{" "}
-                  <span className="text-muted-foreground">
-                    · {s.slug} · {s.members} compte(s) · {s.status === "active" ? "active" : "suspendue"}
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <button className={btnGhost} onClick={() => setSelected(s.id === selected ? null : s.id)}>
-                    {s.id === selected ? "Fermer" : "Gérer"}
-                  </button>
-                  <StatusButton school={s} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {current ? <SchoolPanel school={current} /> : null}
-    </div>
-  );
-}
-
-function StatusButton({ school }: { school: SchoolRow }) {
-  const qc = useQueryClient();
-  const m = useMutation({
-    mutationFn: async () => {
-      const next = school.status === "active" ? "suspended" : "active";
-      if (next === "suspended" && !window.confirm(`Suspendre « ${school.name} » ? Plus personne de cette école ne pourra se connecter.`)) return;
-      const { error } = await rpc("admin_set_school_status", { p_school: school.id, p_status: next });
-      if (error) throw new Error(error.message);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-schools"] }),
-    onError: (e: Error) => toast.error(e.message),
-  });
-  return (
-    <button className={btnGhost} onClick={() => m.mutate()} disabled={m.isPending}>
-      {school.status === "active" ? "Suspendre" : "Réactiver"}
-    </button>
-  );
-}
-
-function CreateSchool({ onCreated }: { onCreated: (id: string) => void }) {
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [touched, setTouched] = useState(false);
-  const effectiveSlug = touched ? slug : slugify(name);
-
-  const m = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await rpc("create_school", { p_name: name, p_slug: effectiveSlug });
-      if (error) throw new Error(error.message);
-      return data as string;
-    },
-    onSuccess: (id) => {
-      toast.success("École créée (cycles : Jardin, Primaire, Collège, Lycée).");
-      setName("");
-      setSlug("");
-      setTouched(false);
-      onCreated(id);
-    },
-    onError: (e: Error) => toast.error("Création impossible", { description: e.message }),
-  });
-
-  return (
-    <section className="rounded-md border border-border p-4">
-      <h2 className="mb-3 text-[16px] font-medium">Nouvelle école</h2>
-      <form
-        className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          m.mutate();
-        }}
-      >
-        <input className={input} placeholder="Nom de l'école" required value={name} onChange={(e) => setName(e.target.value)} />
-        <input
-          className={input}
-          placeholder="Identifiant court (ex. mon-ecole)"
-          required
-          pattern="[a-z0-9][a-z0-9\-]{1,62}"
-          value={effectiveSlug}
-          onChange={(e) => {
-            setTouched(true);
-            setSlug(e.target.value.toLowerCase());
-          }}
-        />
-        <button className={btn} disabled={m.isPending}>
-          {m.isPending ? "Création…" : "Créer"}
-        </button>
-      </form>
-    </section>
-  );
-}
-
-function parseLines(text: string): { accounts: { email: string; fullName: string; role: string; cycleCodes: string[] }[]; errors: string[] } {
-  const accounts: { email: string; fullName: string; role: string; cycleCodes: string[] }[] = [];
-  const errors: string[] = [];
-  text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .forEach((line, i) => {
-      const parts = line.split(/[;\t]/).map((p) => p.trim());
-      const [email, fullName, roleRaw, cyclesRaw] = parts;
-      const role = ROLE_INPUT[(roleRaw ?? "").toLowerCase()];
-      if (!email || !fullName || !role) {
-        errors.push(`Ligne ${i + 1} : « ${line} » — format attendu : e-mail ; NOM Prénom ; rôle ; cycles`);
-        return;
-      }
-      const cycleCodes = (cyclesRaw ?? "")
-        .split(/[,+/ ]+/)
-        .map((c) => c.trim().toLowerCase())
-        .filter(Boolean);
-      accounts.push({ email, fullName, role, cycleCodes });
-    });
-  return { accounts, errors };
-}
-
-function SchoolPanel({ school }: { school: SchoolRow }) {
-  const qc = useQueryClient();
-  const [text, setText] = useState("");
-  const [results, setResults] = useState<AccountResult[] | null>(null);
-
-  const membersQ = useQuery({
-    queryKey: ["platform-members", school.id],
+  const pending = useQuery({
+    queryKey: KEYS.pending,
+    enabled,
     queryFn: async () => {
-      const { data, error } = await rpc("admin_list_members", { p_school: school.id });
-      if (error) throw new Error(error.message);
-      return (data ?? []) as MemberRow[];
-    },
-  });
-
-  const parsed = useMemo(() => parseLines(text), [text]);
-
-  const create = useMutation({
-    mutationFn: async () => createAccounts({ data: { schoolId: school.id, accounts: parsed.accounts } }),
-    onSuccess: (r) => {
-      setResults(r);
-      setText("");
-      qc.invalidateQueries({ queryKey: ["platform-members", school.id] });
-      qc.invalidateQueries({ queryKey: ["platform-schools"] });
-    },
-    onError: (e: Error) => toast.error("Création impossible", { description: e.message }),
-  });
-
-  const toggle = useMutation({
-    mutationFn: async (m: MemberRow) => {
-      const { error } = await rpc("admin_set_member_status", {
-        p_school: school.id,
-        p_user: m.user_id,
-        p_status: m.status === "active" ? "disabled" : "active",
+      const { data, error } = await supabase.rpc("admin_list_subscription_payments", {
+        p_status: "pending",
+        p_limit: 100,
       });
       if (error) throw new Error(error.message);
+      return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-members", school.id] }),
-    onError: (e: Error) => toast.error(e.message),
+  });
+  const orgs = useQuery({
+    queryKey: KEYS.orgs,
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_list_organizations");
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+  const regs = useQuery({
+    queryKey: KEYS.regs,
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_recent_registrations", { p_limit: 5 });
+      if (error) throw new Error(error.message);
+      return data;
+    },
   });
 
-  function downloadCsv() {
-    if (!results) return;
-    const rows = ["e-mail;nom;rôle;mot de passe provisoire;résultat"].concat(
-      results.map((r) => [r.email, r.fullName, ROLE_FR[r.role] ?? r.role, r.password ?? "", r.message].join(";")),
-    );
-    const blob = new Blob(["﻿" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `comptes-${school.slug}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+  const verify = useMutation({
+    mutationFn: async (input: { id: string; approve: boolean; reason?: string }) => {
+      const { error } = await supabase.rpc("admin_verify_subscription_payment", {
+        p_payment: input.id,
+        p_approve: input.approve,
+        p_reason: input.reason,
+      });
+      if (error) throw new Error(error.message);
+      return input.approve;
+    },
+    onSuccess: (approved) => {
+      toast.success(
+        approved ? "Paiement validé : abonnement activé ou prolongé." : "Paiement refusé.",
+      );
+      refreshAll();
+    },
+    onError: (err: Error) => toast.error("Opération impossible", { description: err.message }),
+  });
+
+  const orgAction = useMutation({
+    mutationFn: async (input: {
+      org: string;
+      action: "suspend" | "reactivate" | "block" | "unblock";
+    }) => {
+      const { org, action } = input;
+      const res =
+        action === "suspend"
+          ? await supabase.rpc("admin_suspend_subscription", { p_org: org })
+          : action === "reactivate"
+            ? await supabase.rpc("admin_reactivate_subscription", { p_org: org })
+            : await supabase.rpc("admin_set_organization_status", {
+                p_org: org,
+                p_status: action === "block" ? "suspended" : "active",
+              });
+      if (res.error) throw new Error(res.error.message);
+    },
+    onSuccess: () => {
+      toast.success("Modification enregistrée.");
+      refreshAll();
+    },
+    onError: (err: Error) => toast.error("Opération impossible", { description: err.message }),
+  });
+
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+
+  function reject(id: string) {
+    try {
+      const v = parseOrThrow(rejectionSchema, { reason });
+      verify.mutate(
+        { id, approve: false, reason: v.reason },
+        {
+          onSuccess: () => {
+            setRejecting(null);
+            setReason("");
+          },
+        },
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Données invalides.");
+    }
   }
 
+  if (access.isPending)
+    return (
+      <div className="p-8">
+        <LoadingBlock />
+      </div>
+    );
+  if (access.error)
+    return (
+      <div className="p-8">
+        <ErrorBlock message={access.error.message} />
+      </div>
+    );
+  if (!enabled) {
+    return (
+      <div className="p-8 text-[14px]">
+        <p className="font-medium">Accès réservé à la plateforme.</p>
+        <a href="/" className="mt-4 inline-block rounded-md border px-3 py-1.5">
+          Retour
+        </a>
+      </div>
+    );
+  }
+
+  const s = stats.data;
   return (
-    <section className="space-y-5 rounded-md border border-border p-4">
-      <h2 className="text-[18px] font-medium">{school.name}</h2>
-
-      <div>
-        <h3 className="mb-2 text-[14px] font-medium">Comptes de l'école</h3>
-        {membersQ.data && membersQ.data.length > 0 ? (
-          <ul className="divide-y rounded-md border border-border text-[13px]">
-            {membersQ.data.map((m) => (
-              <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <span>
-                  <span className="font-medium">{m.full_name || m.email}</span>{" "}
-                  <span className="text-muted-foreground">
-                    · {m.email} · {ROLE_FR[m.role] ?? m.role}
-                    {m.cycles.length ? ` · ${m.cycles.join(", ")}` : ""}
-                    {m.status === "disabled" ? " · désactivé" : ""}
-                  </span>
-                </span>
-                <button className={btnGhost} onClick={() => toggle.mutate(m)}>
-                  {m.status === "active" ? "Désactiver" : "Réactiver"}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-muted-foreground">Aucun compte pour l'instant.</p>
-        )}
-      </div>
-
-      <div>
-        <h3 className="mb-1 text-[14px] font-medium">Ajouter des comptes</h3>
-        <p className="mb-2 text-[12px] text-muted-foreground">
-          Une ligne par personne : <code>e-mail ; NOM Prénom ; rôle ; cycles</code>. Rôles : fondateur, directeur,
-          secrétaire, enseignant, primaire. Cycles (directeur, primaire) : jardin, primaire, college, lycee, séparés par
-          « + ». Sans cycle, un directeur voit tous les cycles. Vous pouvez coller des lignes depuis Excel.
-        </p>
-        <textarea
-          className={input + " h-36 py-2 font-mono text-[12px]"}
-          placeholder={"fondateur@ecole.tg ; ADJOVI Kossi ; fondateur\ndirecteur.college@ecole.tg ; AGBO Ama ; directeur ; college"}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        {parsed.errors.map((er) => (
-          <p key={er} className="mt-1 text-[12px] text-red-600">
-            {er}
-          </p>
-        ))}
-        <button
-          className={btn + " mt-3"}
-          disabled={create.isPending || parsed.accounts.length === 0 || parsed.errors.length > 0}
-          onClick={() => create.mutate()}
-        >
-          {create.isPending ? "Création…" : `Créer ${parsed.accounts.length} compte(s)`}
-        </button>
-      </div>
-
-      {results ? (
-        <div className="rounded-md border border-amber-400 bg-amber-50 p-3 text-[13px] text-foreground">
-          <p className="font-medium">Mots de passe provisoires — notez-les maintenant, ils ne seront plus affichés.</p>
-          <ul className="mt-2 space-y-1">
-            {results.map((r) => (
-              <li key={r.email} className={r.ok ? "" : "text-red-700"}>
-                {r.email} — {ROLE_FR[r.role] ?? r.role} —{" "}
-                {r.ok ? (r.password ? <code className="font-mono font-semibold">{r.password}</code> : r.message) : r.message}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 flex gap-2">
-            <button className={btnGhost} onClick={downloadCsv}>
-              Télécharger la liste (CSV)
-            </button>
-            <button className={btnGhost} onClick={() => setResults(null)}>
-              Fermer
+    <div className="mx-auto max-w-[1100px] space-y-8 px-4 py-8 md:px-6">
+      <PageHeader
+        title="Plateforme"
+        subtitle="Vérification des paiements d'abonnement et gestion des comptes."
+        right={
+          <div className="flex gap-2">
+            <ChangePasswordButton className={BUTTON_OUTLINE_CLASS} />
+            <button
+              className={BUTTON_OUTLINE_CLASS}
+              onClick={() => supabase.auth.signOut().then(() => window.location.assign("/auth"))}
+            >
+              Se déconnecter
             </button>
           </div>
-        </div>
+        }
+      />
+
+      {stats.error ? <ErrorBlock message={stats.error.message} /> : null}
+      {s ? (
+        <KpiGrid>
+          <Kpi label="Organisations" value={String(s["total_organizations"] ?? 0)} />
+          <Kpi label="Abonnements actifs" value={String(s["active_subscriptions"] ?? 0)} />
+          <Kpi label="Paiements à vérifier" value={String(s["pending_verifications"] ?? 0)} />
+          <Kpi
+            label="Revenu mensuel récurrent"
+            value={money(s["monthly_recurring_revenue"] ?? 0)}
+          />
+        </KpiGrid>
       ) : null}
-    </section>
+
+      <Section title="Paiements à vérifier">
+        {pending.isPending ? <LoadingBlock /> : null}
+        {pending.error ? <ErrorBlock message={pending.error.message} /> : null}
+        {pending.data && pending.data.length === 0 ? (
+          <p className="text-[13px] text-muted-foreground">Aucun paiement en attente.</p>
+        ) : null}
+        <ul className="space-y-3">
+          {(pending.data ?? []).map((p) => (
+            <li key={p.id} className="rounded-lg border border-border bg-card p-4 text-[13px]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-medium">{p.organization_name}</div>
+                  <div className="text-muted-foreground">
+                    {money(p.amount)} · {methodLabel(p.payment_method)} · payé le{" "}
+                    {dateFr(p.paid_at)} · réf. {p.transaction_reference}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    className={BUTTON_OUTLINE_CLASS}
+                    disabled={verify.isPending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Confirmer la réception de ${money(p.amount)} (réf. ${p.transaction_reference}) ?`,
+                        )
+                      ) {
+                        verify.mutate({ id: p.id, approve: true });
+                      }
+                    }}
+                  >
+                    Valider
+                  </button>
+                  <button
+                    className={BUTTON_OUTLINE_CLASS}
+                    onClick={() => {
+                      setRejecting(p.id);
+                      setReason("");
+                    }}
+                  >
+                    Refuser
+                  </button>
+                </div>
+              </div>
+              {rejecting === p.id ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <input
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Motif du refus (obligatoire)"
+                    maxLength={500}
+                    className="h-9 min-w-[240px] flex-1 rounded-md border border-border bg-card px-3 text-[13px]"
+                  />
+                  <button
+                    className={BUTTON_OUTLINE_CLASS}
+                    disabled={verify.isPending}
+                    onClick={() => reject(p.id)}
+                  >
+                    Confirmer le refus
+                  </button>
+                  <button className={BUTTON_OUTLINE_CLASS} onClick={() => setRejecting(null)}>
+                    Annuler
+                  </button>
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Organisations">
+        {orgs.isPending ? <LoadingBlock /> : null}
+        {orgs.error ? <ErrorBlock message={orgs.error.message} /> : null}
+        {orgs.data && orgs.data.length === 0 ? (
+          <p className="text-[13px] text-muted-foreground">Aucune organisation pour l'instant.</p>
+        ) : null}
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {(orgs.data ?? []).map((o) => {
+            const state = o.subscription_state as SubscriptionState;
+            const blocked = o.status !== "active";
+            return (
+              <li
+                key={o.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13px]"
+              >
+                <div>
+                  <div className="font-medium">{o.name}</div>
+                  <div className="text-muted-foreground">
+                    {o.owner_name} · {o.owner_email}
+                    {o.expires_at ? ` · expire le ${dateFr(o.expires_at)}` : ""}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Tag
+                    tone={
+                      state === "active"
+                        ? "ok"
+                        : state === "grace" || state === "pending"
+                          ? "partial"
+                          : "late"
+                    }
+                  >
+                    {STATE_LABELS[state] ?? o.subscription_state}
+                  </Tag>
+                  {blocked ? <Tag tone="late">Compte bloqué</Tag> : null}
+                  {state === "suspended" ? (
+                    <button
+                      className={BUTTON_OUTLINE_CLASS}
+                      disabled={orgAction.isPending}
+                      onClick={() => orgAction.mutate({ org: o.id, action: "reactivate" })}
+                    >
+                      Réactiver l'abonnement
+                    </button>
+                  ) : (
+                    <button
+                      className={BUTTON_OUTLINE_CLASS}
+                      disabled={orgAction.isPending}
+                      onClick={() =>
+                        window.confirm(`Suspendre l'abonnement de « ${o.name} » ?`) &&
+                        orgAction.mutate({ org: o.id, action: "suspend" })
+                      }
+                    >
+                      Suspendre l'abonnement
+                    </button>
+                  )}
+                  <button
+                    className={BUTTON_OUTLINE_CLASS}
+                    disabled={orgAction.isPending}
+                    onClick={() => {
+                      const msg = blocked
+                        ? `Débloquer l'accès de « ${o.name} » ?`
+                        : `Bloquer tout accès de « ${o.name} » ? Le propriétaire ne pourra plus se connecter à son espace.`;
+                      if (window.confirm(msg))
+                        orgAction.mutate({ org: o.id, action: blocked ? "unblock" : "block" });
+                    }}
+                  >
+                    {blocked ? "Débloquer le compte" : "Bloquer le compte"}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section title="Dernières inscriptions">
+        {regs.error ? <ErrorBlock message={regs.error.message} /> : null}
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {(regs.data ?? []).map((r) => (
+            <li key={r.id} className="flex justify-between gap-3 px-4 py-2.5 text-[13px]">
+              <span>
+                {r.name} <span className="text-muted-foreground">· {r.owner_email}</span>
+              </span>
+              <span className="text-muted-foreground">{dateFr(r.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </div>
   );
 }

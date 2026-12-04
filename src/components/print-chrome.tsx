@@ -9,8 +9,8 @@ import { dateFr, todayISO } from "@/lib/format";
  * Impression de toutes les pages de l'application.
  *
  * - Sur une page « ordinaire » (liste, tableau, rapport…), l'impression reprend le contenu de la page
- *   en pleine largeur A4, sans menu, sans boutons ni champs, avec l'en-tête de l'école.
- * - Les pages qui ont leur propre document à imprimer (bulletins, reçu, fiches de notes…)
+ *   en pleine largeur A4, sans menu, sans boutons ni champs, avec l'en-tête de l'organisation.
+ * - Les pages qui ont leur propre document à imprimer (quittance, contrat…)
  *   marquent leur zone avec l'identifiant #print-area : seule cette zone s'imprime, comme avant.
  */
 
@@ -50,23 +50,23 @@ export function PrintStyles() {
   return <style>{PRINT_CSS}</style>;
 }
 
-/** En-tête de l'école, visible uniquement à l'impression des pages ordinaires. */
+/** En-tête de l'organisation, visible uniquement à l'impression des pages ordinaires. */
 export function PrintLetterhead({ userName }: { userName: string }) {
   const { data: user } = useCurrentUser();
-  const school = user?.school;
+  const org = user?.organization;
   return (
     <div className="hidden items-center gap-4 border-b-2 border-black pb-2 print:flex">
       <Logo
         className="h-14 w-14 shrink-0"
         initialsClassName="text-[14px]"
-        name={school?.name ?? null}
-        logoPath={school?.logo_path ?? null}
+        name={org?.name ?? null}
+        logoPath={org?.logo_url ?? null}
       />
       <div className="min-w-0 flex-1">
-        <div className="text-[15px] font-bold uppercase tracking-wide">{school?.name ?? ""}</div>
+        <div className="text-[15px] font-bold uppercase tracking-wide">{org?.name ?? ""}</div>
         <div className="text-[11px]">
-          {[school?.address, school?.city].filter(Boolean).join(" – ")}
-          {school?.phone ? ` · Tél. : ${school.phone}` : ""}
+          {org?.address ?? ""}
+          {org?.phone ? ` · Tél. : ${org.phone}` : ""}
         </div>
       </div>
       <div className="text-right text-[10px]">

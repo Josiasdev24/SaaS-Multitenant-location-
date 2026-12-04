@@ -3,7 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Logo } from "@/components/logo";
+import { BUTTON_CLASS, INPUT_CLASS } from "@/components/kit";
+import { MIN_PASSWORD_LENGTH, parseOrThrow, signupSchema } from "@/lib/validation";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -12,30 +13,41 @@ export const Route = createFileRoute("/auth")({
       { title: "Connexion" },
       {
         name: "description",
-        content:
-          "Espace réservé au personnel des établissements : fondateurs, direction, secrétariat et enseignants.",
+        content: "Gérez vos biens, vos locataires et vos loyers depuis un espace privé.",
       },
-      { property: "og:title", content: "Connexion" },
-      {
-        property: "og:description",
-        content: "Espace réservé au personnel de l'établissement.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
     ],
   }),
   component: AuthPage,
 });
 
+type Mode = "login" | "signup" | "forgot" | "reset";
+
+function Field({
+  id,
+  label,
+  ...props
+}: { id: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label htmlFor={id} className="label-caps">
+        {label}
+      </label>
+      <input id={id} className={INPUT_CLASS} {...props} />
+    </div>
+  );
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
   // Arrivée par le lien « mot de passe oublié » : on propose de choisir un nouveau mot de passe.
-  const fromRecoveryLink = typeof window !== "undefined" && window.location.hash.includes("type=recovery");
-  const [mode, setMode] = useState<"login" | "forgot" | "reset">(fromRecoveryLink ? "reset" : "login");
-  const [newPassword, setNewPassword] = useState("");
+  const fromRecoveryLink =
+    typeof window !== "undefined" && window.location.hash.includes("type=recovery");
+  const [mode, setMode] = useState<Mode>(fromRecoveryLink ? "reset" : "login");
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
@@ -48,6 +60,52 @@ function AuthPage() {
     }
     return () => sub.subscription.unsubscribe();
   }, [navigate, fromRecoveryLink]);
+
+  async function login(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (error) {
+      toast.error("Connexion impossible", { description: error.message });
+      return;
+    }
+    navigate({ to: "/", replace: true });
+  }
+
+  async function signup(e: React.FormEvent) {
+    e.preventDefault();
+    let values;
+    try {
+      values = parseOrThrow(signupSchema, { fullName, email, password });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Données invalides.");
+      return;
+    }
+    setBusy(true);
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email,
+      password: values.password,
+      options: {
+        data: { full_name: values.fullName },
+        emailRedirectTo: `${window.location.origin}/auth`,
+      },
+    });
+    setBusy(false);
+    if (error) {
+      toast.error("Inscription impossible", { description: error.message });
+      return;
+    }
+    if (data.session) {
+      navigate({ to: "/", replace: true });
+      return;
+    }
+    // Confirmation par e-mail activée sur le projet Supabase : pas de session tant que le lien n'est pas ouvert.
+    toast.success(
+      "Compte créé. Ouvrez le lien reçu par e-mail pour confirmer votre adresse, puis connectez-vous.",
+    );
+    setMode("login");
+  }
 
   async function sendReset(e: React.FormEvent) {
     e.preventDefault();
@@ -66,12 +124,12 @@ function AuthPage() {
 
   async function saveNewPassword(e: React.FormEvent) {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      toast.error("Le mot de passe doit contenir au moins 8 caractères.");
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      toast.error(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`);
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) {
       toast.error("Changement impossible", { description: error.message });
@@ -82,136 +140,158 @@ function AuthPage() {
     navigate({ to: "/", replace: true });
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
-    if (error) {
-      toast.error("Connexion impossible", { description: error.message });
-      return;
-    }
-    navigate({ to: "/", replace: true });
-  }
+  const title = {
+    login: "Connexion",
+    signup: "Créer mon compte",
+    forgot: "Mot de passe oublié",
+    reset: "Nouveau mot de passe",
+  }[mode];
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      {/* Panneau bleu : identité de l'établissement */}
       <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
-        <Logo className="mx-auto h-[132px] w-[132px] border-4 border-primary-foreground/25" initialsClassName="text-2xl" />
+        <div className="font-serif text-[22px]">Gestion locative</div>
         <div className="max-w-md">
           <div className="h-1 w-14 bg-brand-red" />
           <h1 className="mt-5 font-serif text-[38px] leading-[1.08] tracking-tight">
-            Gestion scolaire
+            Vos biens, vos locataires,
             <br />
-            en ligne
+            vos loyers.
           </h1>
           <p className="mt-4 text-[14px] leading-relaxed text-primary-foreground/80">
-            Élèves, notes, bulletins et écolage, pour chaque établissement.
+            Un espace privé pour chaque propriétaire : baux, quittances, impayés et entretien au
+            même endroit.
           </p>
         </div>
         <p className="font-serif text-[15px] italic text-primary-foreground/80">
-          Connectez-vous : vous serez dirigé vers votre établissement.
+          Vos données ne sont visibles que par vous.
         </p>
       </div>
 
       <div className="flex items-center justify-center bg-card px-5 py-12">
         <div className="w-full max-w-sm">
-          <Logo className="mx-auto mb-6 h-24 w-24 border-2 border-border lg:hidden" initialsClassName="text-base" />
-          <h2 className="font-serif text-[26px] tracking-tight text-brand-blue">Connexion</h2>
-          <p className="mt-2 text-[13px] text-muted-foreground">
-            Les comptes sont créés par l'administration. Aucun nom d'école à saisir.
-          </p>
+          <h2 className="font-serif text-[26px] tracking-tight text-brand-blue">{title}</h2>
 
           {mode === "login" ? (
-          <form onSubmit={submit} className="mt-7 space-y-4">
-            <div>
-              <label htmlFor="email" className="label-caps">
-                Adresse e-mail
-              </label>
-              <input
+            <form onSubmit={login} className="mt-7 space-y-4">
+              <Field
                 id="email"
+                label="Adresse e-mail"
                 type="email"
                 required
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20"
               />
-            </div>
-            <div>
-              <label htmlFor="password" className="label-caps">
-                Mot de passe
-              </label>
-              <input
+              <Field
                 id="password"
+                label="Mot de passe"
                 type="password"
                 required
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20"
               />
-            </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="h-10 w-full rounded-md bg-primary text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-            >
-              {busy ? "Connexion…" : "Se connecter"}
-            </button>
-          </form>
+              <button type="submit" disabled={busy} className={`${BUTTON_CLASS} w-full`}>
+                {busy ? "Connexion…" : "Se connecter"}
+              </button>
+              <div className="flex flex-wrap justify-between gap-2 text-[13px] text-muted-foreground">
+                <button
+                  type="button"
+                  onClick={() => setMode("forgot")}
+                  className="underline underline-offset-2"
+                >
+                  Mot de passe oublié ?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("signup")}
+                  className="underline underline-offset-2"
+                >
+                  Créer un compte
+                </button>
+              </div>
+            </form>
           ) : null}
-          {mode === "login" ? (
-            <button
-              type="button"
-              onClick={() => setMode("forgot")}
-              className="mt-4 text-[13px] text-muted-foreground underline underline-offset-2"
-            >
-              Mot de passe oublié ?
-            </button>
+
+          {mode === "signup" ? (
+            <form onSubmit={signup} className="mt-7 space-y-4">
+              <Field
+                id="full-name"
+                label="Votre nom complet"
+                required
+                autoComplete="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+              <Field
+                id="email-signup"
+                label="Adresse e-mail"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <Field
+                id="password-signup"
+                label={`Mot de passe (${MIN_PASSWORD_LENGTH} caractères minimum)`}
+                type="password"
+                required
+                minLength={MIN_PASSWORD_LENGTH}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button type="submit" disabled={busy} className={`${BUTTON_CLASS} w-full`}>
+                {busy ? "Création…" : "Créer mon compte"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("login")}
+                className="text-[13px] text-muted-foreground underline underline-offset-2"
+              >
+                J'ai déjà un compte
+              </button>
+            </form>
           ) : null}
+
           {mode === "forgot" ? (
             <form onSubmit={sendReset} className="mt-7 space-y-4">
-              <div>
-                <label htmlFor="email-forgot" className="label-caps">
-                  Adresse e-mail
-                </label>
-                <input
-                  id="email-forgot"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20"
-                />
-              </div>
-              <button type="submit" disabled={busy} className="h-10 w-full rounded-md bg-primary text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60">
+              <Field
+                id="email-forgot"
+                label="Adresse e-mail"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <button type="submit" disabled={busy} className={`${BUTTON_CLASS} w-full`}>
                 {busy ? "Envoi…" : "Recevoir un lien par e-mail"}
               </button>
-              <button type="button" onClick={() => setMode("login")} className="text-[13px] text-muted-foreground underline">
+              <button
+                type="button"
+                onClick={() => setMode("login")}
+                className="text-[13px] text-muted-foreground underline underline-offset-2"
+              >
                 Retour à la connexion
               </button>
             </form>
           ) : null}
+
           {mode === "reset" ? (
             <form onSubmit={saveNewPassword} className="mt-7 space-y-4">
-              <div>
-                <label htmlFor="new-password" className="label-caps">
-                  Nouveau mot de passe (8 caractères minimum)
-                </label>
-                <input
-                  id="new-password"
-                  type="password"
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20"
-                />
-              </div>
-              <button type="submit" disabled={busy} className="h-10 w-full rounded-md bg-primary text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60">
+              <Field
+                id="new-password"
+                label={`Nouveau mot de passe (${MIN_PASSWORD_LENGTH} caractères minimum)`}
+                type="password"
+                required
+                minLength={MIN_PASSWORD_LENGTH}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button type="submit" disabled={busy} className={`${BUTTON_CLASS} w-full`}>
                 {busy ? "Enregistrement…" : "Enregistrer le mot de passe"}
               </button>
             </form>

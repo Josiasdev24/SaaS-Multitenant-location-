@@ -1,9 +1,9 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, redirect } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 import { useCurrentUser } from "@/lib/session";
-import { LoadingBlock } from "@/components/kit";
+import { ErrorBlock, LoadingBlock } from "@/components/kit";
 import { ChangePasswordButton } from "@/components/change-password-button";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
-  const { data: user, isPending } = useCurrentUser();
+  const { data: user, isPending, error } = useCurrentUser();
 
   if (isPending) {
     return (
@@ -27,22 +27,27 @@ function AuthenticatedLayout() {
     );
   }
 
-  if (!user) {
+  if (error) {
     return (
-      <div className="p-8">
-        <LoadingBlock label="Session introuvable." />
+      <div className="space-y-4 p-8">
+        <ErrorBlock message={error.message} />
+        <button
+          className="rounded-md border px-3 py-1.5 text-[13px]"
+          onClick={() => supabase.auth.signOut().then(() => window.location.assign("/auth"))}
+        >
+          Se déconnecter
+        </button>
       </div>
     );
   }
 
-  if (!user.school) {
+  if (!user) return <Navigate to="/auth" replace />;
+
+  if (user.accountSuspended) {
     return (
       <div className="p-8 text-[14px]">
-        <p className="font-medium">Aucun établissement n'est associé à ce compte.</p>
-        <p className="mt-2 text-muted-foreground">Contactez l'administration de la plateforme.</p>
-        <a href="/plateforme" className="mt-4 mr-2 inline-block rounded-md border px-3 py-1.5">
-          Espace plateforme
-        </a>
+        <p className="font-medium">Ce compte est suspendu par la plateforme.</p>
+        <p className="mt-2 text-muted-foreground">Contactez la plateforme pour le réactiver.</p>
         <ChangePasswordButton className="mt-4 mr-2 rounded-md border px-3 py-1.5" />
         <button
           className="mt-4 rounded-md border px-3 py-1.5"
@@ -52,6 +57,10 @@ function AuthenticatedLayout() {
         </button>
       </div>
     );
+  }
+
+  if (!user.organization) {
+    return <Navigate to={user.isSuperAdmin ? "/plateforme" : "/onboarding"} replace />;
   }
 
   return (

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { FEE_STATUS_LABELS, type FeeStatus } from "@/lib/data";
 
 /* ------------------------------------------------------------- structures */
 
@@ -99,33 +98,6 @@ export function Meter({ segments }: { segments: { value: number; className: stri
 }
 
 /* ----------------------------------------------------------------- badges */
-
-const STATUS_CLASS: Record<FeeStatus, string> = {
-  ajour: "bg-ok/10 text-ok",
-  partiel: "bg-partial/10 text-partial",
-  retard: "bg-late/10 text-late",
-  impaye: "bg-late/10 text-late",
-};
-const STATUS_DOT: Record<FeeStatus, string> = {
-  ajour: "bg-ok",
-  partiel: "bg-partial",
-  retard: "bg-late",
-  impaye: "bg-late",
-};
-
-export function FeeStatusBadge({ status }: { status: FeeStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium",
-        STATUS_CLASS[status],
-      )}
-    >
-      <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[status])} />
-      {status === "partiel" ? "Partiel" : FEE_STATUS_LABELS[status]}
-    </span>
-  );
-}
 
 export function Tag({
   children,
@@ -424,3 +396,12 @@ export function Legend({
     </div>
   );
 }
+
+/* ------------------------------------------------------------- formulaires */
+
+export const INPUT_CLASS =
+  "mt-1.5 h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20 disabled:opacity-60";
+export const BUTTON_CLASS =
+  "h-10 rounded-md bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60";
+export const BUTTON_OUTLINE_CLASS =
+  "h-9 rounded-md border border-border bg-card px-3 text-[13px] font-medium transition-colors hover:bg-muted disabled:opacity-60";

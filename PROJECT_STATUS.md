@@ -1,6 +1,6 @@
 # PROJECT_STATUS — SaaS immobilier
 
-Dernière mise à jour : 2026-12-04 — fin de la Phase 2 (base de données).
+Dernière mise à jour : 2026-12-04 — Phase 3 écrite (authentification, inscription, abonnement) — NON compilée ici.
 
 ## Décisions prises
 - Départ du code scolaire, adapté. Nouveau dépôt GitHub et nouveau projet Supabase (compte Supabase séparé).
@@ -19,9 +19,12 @@ Dernière mise à jour : 2026-12-04 — fin de la Phase 2 (base de données).
 - Tests : `supabase/tests/isolation.sql`, 173 vérifications, 0 échec. Contrôle de robustesse : 4 sabotages volontaires (lecture ouverte, abonnement ignoré, historique modifiable, baux qui se chevauchent) sont tous détectés.
 - Nettoyage : routes, composants et libs scolaires supprimés ; identifiants du projet scolaire retirés (config, .env.example, bootstrap) ; script de build corrigé (`&&`).
 
+## Phase 3 — écrite, non vérifiée par un build
+Écrans : connexion / inscription / mot de passe oublié (`/auth`), création de l'espace (`/onboarding`), abonnement avec déclaration de paiement et historique (`/abonnement`), paramètres de l'organisation (`/parametres`), espace plateforme minimal (`/plateforme` : paiements à vérifier avec validation ou refus motivé, suspension / réactivation d'abonnement, blocage de compte, statistiques ; c'est un morceau de la Phase 7, nécessaire pour vérifier les paiements). Bandeau de lecture seule selon l'état d'abonnement. `/` redirige vers `/abonnement` (pas de faux tableau de bord).
+**Limite importante** : l'environnement de travail n'a pas accès au réseau (`bun install` impossible), donc `bun run build` et la vérification TypeScript complète n'ont PAS pu être lancés. Seules la syntaxe (TS1xxx) et la mise en forme (prettier) ont été vérifiées ; les types ont été relus à la main. `routeTree.gen.ts` est écrit à la main (il sera régénéré au premier `vite build`). **Premier geste à faire avec le réseau : `bun install && bun run build`, corriger les erreurs éventuelles.**
+Non fait dans cette phase : téléversement du logo de l'organisation, test avec un vrai projet Supabase.
+
 ## En attente
-- Application (écrans) : pas encore adaptée. **Le projet ne compile pas encore** : il reste des références aux modules scolaires dans `src/` (voir TASKS.md, Phase 3).
-- Génération des types Supabase (`src/integrations/supabase/types.ts` est encore celui de l'école).
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.
 - Tableau de bord et rapports : fonctions SQL à écrire (Phases 4 à 6), calculées depuis les vraies données.
 - Cible de déploiement : `vite.config.ts` passe par `@lovable.dev/vite-tanstack-config` (cible Cloudflare par défaut) ; à régler pour Vercel au premier déploiement.
@@ -42,4 +45,4 @@ Voir `supabase/README.md` (section « Écarts par rapport au prompt maître »).
 - Rien de déployé. Dépôt GitHub et projet Supabase à créer.
 
 ## Prochaine tâche
-Phase 3 : authentification et inscription (connexion, inscription, mot de passe oublié, création d'organisation, écran d'abonnement avec déclaration de paiement). Voir TASKS.md.
+Build réel (`bun install && bun run build`) pour valider la Phase 3, puis Phase 4 (tableau de bord, propriétés, logements, locataires, baux). Voir TASKS.md.

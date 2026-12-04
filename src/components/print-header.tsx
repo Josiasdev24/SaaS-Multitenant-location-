@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 export function PrintHeader({ className }: { className?: string }) {
   const { data: user } = useCurrentUser();
-  const school = user?.school;
+  const org = user?.organization;
   return (
     <header
       className={cn(
@@ -15,15 +15,13 @@ export function PrintHeader({ className }: { className?: string }) {
       <Logo
         className="h-16 w-16 border border-print-ink"
         initialsClassName="text-sm"
-        name={school?.name ?? null}
-        logoPath={school?.logo_path ?? null}
+        name={org?.name ?? null}
+        logoPath={org?.logo_url ?? null}
       />
       <div className="text-print-ink">
-        <div className="text-lg font-bold uppercase">{school?.name ?? ""}</div>
-        {school?.address || school?.city ? (
-          <div className="mt-1 text-xs font-medium">{[school?.address, school?.city].filter(Boolean).join(" – ")}</div>
-        ) : null}
-        {school?.phone ? <div className="text-xs">Tél. : {school.phone}</div> : null}
+        <div className="text-lg font-bold uppercase">{org?.name ?? ""}</div>
+        {org?.address ? <div className="mt-1 text-xs font-medium">{org.address}</div> : null}
+        {org?.phone ? <div className="text-xs">Tél. : {org.phone}</div> : null}
       </div>
     </header>
   );
