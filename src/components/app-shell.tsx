@@ -47,7 +47,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-3">
         {items.map((item) => {
-          const active = pathname.startsWith(item.to);
+          const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
           return (
             <Link
               key={item.to}
@@ -71,7 +71,9 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
             {initials(user.fullName)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium text-primary-foreground">{user.fullName}</span>
+            <span className="block truncate text-[13px] font-medium text-primary-foreground">
+              {user.fullName}
+            </span>
             <span className="block truncate text-[11px] text-primary-foreground/65">
               {ROLE_LABELS.owner}
             </span>

@@ -1321,6 +1321,7 @@ export type Database = {
       can_write: { Args: { org: string }; Returns: boolean }
       cancel_rent_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined }
       create_organization: { Args: { p_address?: string; p_email?: string; p_name: string; p_phone?: string }; Returns: string }
+      dashboard_summary: { Args: never; Returns: Json }
       default_organization_id: { Args: never; Returns: string }
       generate_due_invoices: { Args: { p_month?: string }; Returns: number }
       generate_rent_invoice: { Args: { p_lease: string; p_period: string }; Returns: string }

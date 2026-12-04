@@ -12,9 +12,11 @@
 - [ ] Régénérer `types.ts` depuis le vrai projet Supabase ; tester l'inscription de bout en bout.
 - [ ] Logo de l'organisation (téléversement).
 
-## Phase 4 — Cœur : tableau de bord, propriétés, logements, locataires, baux
-- [ ] Fonction SQL du tableau de bord (propriétés, logements, occupés, vacants, locataires, loyer attendu, encaissé, impayés, dépenses, transactions récentes, échéances, maintenance).
-- [ ] Propriétés (CRUD, photos multiples, suppression avec garde-fous), logements, locataires, baux.
+## Phase 4 — Cœur : ÉCRITE, build à valider
+- [x] Fonction SQL du tableau de bord + tests.
+- [x] Propriétés (CRUD, photos multiples, archivage, suppression avec garde-fous), logements, locataires, baux.
+- [ ] `bun run build` (non exécuté faute de réseau) et test sur un vrai projet Supabase.
+- [ ] Documents du bail, photos par logement.
 
 ## Phase 5 — Finances
 - [ ] Factures (génération mensuelle), paiements partiels et complets, annulation, reçus imprimables.

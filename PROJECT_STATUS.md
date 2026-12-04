@@ -1,6 +1,6 @@
 # PROJECT_STATUS — SaaS immobilier
 
-Dernière mise à jour : 2026-12-04 — Phase 3 écrite (authentification, inscription, abonnement) — NON compilée ici.
+Dernière mise à jour : 2026-12-04 — Phase 4 écrite (tableau de bord, propriétés, logements, locataires, baux) — NON compilée ici.
 
 ## Décisions prises
 - Départ du code scolaire, adapté. Nouveau dépôt GitHub et nouveau projet Supabase (compte Supabase séparé).
@@ -23,6 +23,12 @@ Dernière mise à jour : 2026-12-04 — Phase 3 écrite (authentification, inscr
 Écrans : connexion / inscription / mot de passe oublié (`/auth`), création de l'espace (`/onboarding`), abonnement avec déclaration de paiement et historique (`/abonnement`), paramètres de l'organisation (`/parametres`), espace plateforme minimal (`/plateforme` : paiements à vérifier avec validation ou refus motivé, suspension / réactivation d'abonnement, blocage de compte, statistiques ; c'est un morceau de la Phase 7, nécessaire pour vérifier les paiements). Bandeau de lecture seule selon l'état d'abonnement. `/` redirige vers `/abonnement` (pas de faux tableau de bord).
 **Limite importante** : l'environnement de travail n'a pas accès au réseau (`bun install` impossible), donc `bun run build` et la vérification TypeScript complète n'ont PAS pu être lancés. Seules la syntaxe (TS1xxx) et la mise en forme (prettier) ont été vérifiées ; les types ont été relus à la main. `routeTree.gen.ts` est écrit à la main (il sera régénéré au premier `vite build`). **Premier geste à faire avec le réseau : `bun install && bun run build`, corriger les erreurs éventuelles.**
 Non fait dans cette phase : téléversement du logo de l'organisation, test avec un vrai projet Supabase.
+
+## Phase 4 — écrite, non vérifiée par un build
+- Base : migration 0008 `dashboard_summary()` (chiffres réels : propriétés, logements, occupation, locataires, loyers attendus / encaissés du mois, impayés, dépenses, maintenance ouverte, baux finissant sous 60 jours, échéances, derniers paiements) ; 6 tests ajoutés. Total : 179 vérifications, 0 échec.
+- Écrans : tableau de bord, propriétés (liste, recherche, ajout), fiche propriété (modifier, archiver, supprimer protégé, logements ajout / modification / suppression protégée, photos multiples avec photo principale), locataires, baux (création avec contrôle de chevauchement par la base, résiliation).
+- Les suppressions refusées par la base (liens avec baux, paiements) affichent un message français. Écriture désactivée en lecture seule.
+- Non fait : documents du bail, photos par logement (le schéma le permet), pagination côté serveur (client seulement).
 
 ## En attente
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.

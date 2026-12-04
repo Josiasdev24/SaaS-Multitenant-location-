@@ -474,6 +474,22 @@ select t.check('15l images: une seule image principale par propriété',
 select t.check('15m charge liée à une unité sans propriété refusée', t.try(format($f$insert into public.charges (name, amount, unit_id) values ('x', 1, %L)$f$, :'UA1')) like 'err:%');
 select t.check('15n audit: suppressions et paiements journalisés pour A',
   (select count(*) from public.audit_log where entity_type = 'rent_payments') >= 4);
+
+-- ---------- Tableau de bord ----------
+select set_config('request.jwt.claim.sub', :'UA', false);
+select (public.dashboard_summary()->>'properties')::int as "DA_PROPS", (public.dashboard_summary()->>'units')::int as "DA_UNITS" \gset
+select t.check('16a tableau de bord A: propriétés = celles de A', :DA_PROPS = (select count(*) from public.properties where status = 'active'));
+select t.check('16b tableau de bord A: pas plus de logements que A n''en voit', :DA_UNITS <= (select count(*) from public.units));
+select set_config('request.jwt.claim.sub', :'UB', false);
+select (public.dashboard_summary()->>'properties')::int as "DB_PROPS" \gset
+select t.check('16c tableau de bord B: propriétés = celles de B', :DB_PROPS = (select count(*) from public.properties where status = 'active'));
+select set_config('request.jwt.claim.sub', :'UC', false);
+select t.check('16d compte sans organisation: tableau de bord refusé', t.try('select public.dashboard_summary()') like 'err:%');
+select set_config('request.jwt.claim.sub', :'SUPER', false);
+select t.check('16e super-admin sans organisation: pas de chiffres métier', t.try('select public.dashboard_summary()') like 'err:%');
+reset role;
+set role anon;
+select t.check('16f anonyme: tableau de bord refusé', t.try('select public.dashboard_summary()') like 'err:%');
 reset role;
 
 -- =====================================================================

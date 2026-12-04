@@ -66,3 +66,92 @@ export const subscriptionPaymentSchema = z.object({
 export const rejectionSchema = z.object({
   reason: z.string().trim().min(1, requiredMsg("Le motif du refus")).max(500),
 });
+
+/* ------------------------------------------------------ biens et locataires */
+
+const optText = (max: number) => z.string().trim().max(max).optional();
+const optNumber = z.preprocess(
+  (v) => (v === "" || v === null || v === undefined ? undefined : v),
+  z.coerce
+    .number({ invalid_type_error: "Nombre invalide." })
+    .min(0, "La valeur ne peut pas être négative.")
+    .optional(),
+);
+
+export const propertySchema = z.object({
+  name: z.string().trim().min(1, requiredMsg("Le nom")).max(200),
+  property_type: z.string().trim().min(1, requiredMsg("Le type")),
+  address: optText(300),
+  neighborhood: optText(200),
+  city: optText(200),
+  description: optText(2000),
+});
+
+export const unitSchema = z.object({
+  unit_number: z.string().trim().min(1, requiredMsg("Le numéro du logement")).max(100),
+  unit_type: z.string().trim().min(1, requiredMsg("Le type")),
+  monthly_rent: z.coerce
+    .number({ invalid_type_error: "Loyer invalide." })
+    .min(0, "Le loyer ne peut pas être négatif."),
+  bedrooms: optNumber,
+  bathrooms: optNumber,
+  surface_area: optNumber,
+  status: z.string().trim().min(1),
+  description: optText(2000),
+});
+
+export const tenantSchema = z.object({
+  full_name: z.string().trim().min(1, requiredMsg("Le nom")).max(200),
+  phone: optText(50),
+  email: z
+    .union([z.literal(""), z.string().trim().email("Adresse e-mail invalide.").max(200)])
+    .optional(),
+  address: optText(300),
+  identification_type: optText(50),
+  identification_number: optText(100),
+  emergency_contact: optText(300),
+  notes: optText(2000),
+});
+
+export const leaseSchema = z
+  .object({
+    unit_id: z.string().uuid("Choisissez un logement."),
+    tenant_id: z.string().uuid("Choisissez un locataire."),
+    start_date: z.string().min(1, requiredMsg("La date de début")),
+    end_date: z.string().optional(),
+    monthly_rent: z.coerce
+      .number({ invalid_type_error: "Loyer invalide." })
+      .min(0, "Le loyer ne peut pas être négatif."),
+    deposit_amount: z.coerce
+      .number({ invalid_type_error: "Caution invalide." })
+      .min(0, "La caution ne peut pas être négative."),
+    payment_due_day: z.coerce
+      .number()
+      .int()
+      .min(1, "Jour d'échéance entre 1 et 28.")
+      .max(28, "Jour d'échéance entre 1 et 28."),
+    payment_frequency: z.string().min(1),
+    notes: optText(2000),
+  })
+  .refine((v) => !v.end_date || v.end_date >= v.start_date, {
+    message: "La date de fin doit être après la date de début.",
+    path: ["end_date"],
+  });
+
+/** Transforme les champs texte vides en null pour la base. */
+export function emptyToNull<T extends Record<string, unknown>>(
+  values: T,
+): { [K in keyof T]: T[K] | null } {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(values)) out[k] = v === "" || v === undefined ? null : v;
+  return out as { [K in keyof T]: T[K] | null };
+}
+
+/** Lit un FormData en objet simple de chaînes. */
+export function formToObject(form: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  form.forEach((v, k) => {
+    if (typeof v === "string") out[k] = v;
+  });
+  return out;
+}
