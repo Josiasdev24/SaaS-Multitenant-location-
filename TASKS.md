@@ -10,7 +10,7 @@
 - [x] Types générés depuis la base locale.
 - [ ] **`bun install && bun run build` à lancer avec le réseau et à faire passer (non exécuté dans l'environnement de travail).**
 - [ ] Régénérer `types.ts` depuis le vrai projet Supabase ; tester l'inscription de bout en bout.
-- [ ] Logo de l'organisation (téléversement).
+- [x] Logo de l'organisation (Paramètres).
 
 ## Phase 4 — Cœur : ÉCRITE, build à valider
 - [x] Fonction SQL du tableau de bord + tests.

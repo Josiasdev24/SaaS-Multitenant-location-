@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -11,6 +12,7 @@ import {
   Panel,
   Section,
 } from "@/components/kit";
+import { Logo } from "@/components/logo";
 import { ChangePasswordButton } from "@/components/change-password-button";
 import { CURRENT_USER_KEY, useCurrentUser } from "@/lib/session";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -43,6 +45,53 @@ function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY });
     },
     onError: (err: Error) => toast.error("Enregistrement impossible", { description: err.message }),
+  });
+
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const uploadLogo = useMutation({
+    mutationFn: async (input: { orgId: string; oldPath: string | null; file: File }) => {
+      const { orgId: id, oldPath, file } = input;
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+        throw new Error("Format non accepté : JPG, PNG ou WebP.");
+      if (file.size > 2 * 1024 * 1024) throw new Error("Le logo dépasse 2 Mo.");
+      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = `${id}/logo-${crypto.randomUUID()}.${ext}`;
+      const up = await supabase.storage
+        .from("org-logos")
+        .upload(path, file, { contentType: file.type });
+      if (up.error) throw new Error(up.error.message);
+      const { error } = await supabase
+        .from("organizations")
+        .update({ logo_url: path })
+        .eq("id", id);
+      if (error) {
+        await supabase.storage.from("org-logos").remove([path]);
+        throw new Error(error.message);
+      }
+      if (oldPath) await supabase.storage.from("org-logos").remove([oldPath]);
+    },
+    onSuccess: () => {
+      toast.success("Logo enregistré.");
+      queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY });
+    },
+    onError: (e: Error) => toast.error("Logo impossible", { description: e.message }),
+  });
+
+  const removeLogo = useMutation({
+    mutationFn: async (input: { orgId: string; path: string }) => {
+      const { error } = await supabase
+        .from("organizations")
+        .update({ logo_url: null })
+        .eq("id", input.orgId);
+      if (error) throw new Error(error.message);
+      await supabase.storage.from("org-logos").remove([input.path]);
+    },
+    onSuccess: () => {
+      toast.success("Logo retiré.");
+      queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY });
+    },
+    onError: (e: Error) => toast.error("Opération impossible", { description: e.message }),
   });
 
   if (!user || !org) return <LoadingBlock />;
@@ -135,6 +184,62 @@ function SettingsPage() {
               </button>
             </div>
           </form>
+        </Panel>
+      </Section>
+
+      <Section title="Logo">
+        <Panel>
+          <div className="flex flex-wrap items-center gap-4">
+            <Logo
+              className="h-16 w-16"
+              initialsClassName="text-lg"
+              name={org.name}
+              logoPath={org.logo_url}
+            />
+            <div className="space-y-2">
+              <p className="text-[13px] text-muted-foreground">
+                Affiché dans le menu et sur les reçus et rapports imprimés. JPG, PNG ou WebP, 2 Mo
+                maximum.
+              </p>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) uploadLogo.mutate({ orgId, oldPath: org.logo_url, file });
+                }}
+              />
+              <div className="flex gap-2">
+                <button
+                  className={BUTTON_OUTLINE_CLASS}
+                  disabled={uploadLogo.isPending}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  {uploadLogo.isPending
+                    ? "Envoi…"
+                    : org.logo_url
+                      ? "Changer le logo"
+                      : "Ajouter un logo"}
+                </button>
+                {org.logo_url ? (
+                  <button
+                    className={BUTTON_OUTLINE_CLASS}
+                    disabled={removeLogo.isPending}
+                    onClick={() =>
+                      org.logo_url &&
+                      window.confirm("Retirer le logo ?") &&
+                      removeLogo.mutate({ orgId, path: org.logo_url })
+                    }
+                  >
+                    Retirer
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
         </Panel>
       </Section>
 
