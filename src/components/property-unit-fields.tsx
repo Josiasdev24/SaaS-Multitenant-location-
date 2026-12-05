@@ -17,9 +17,10 @@ export function PropertyUnitFields({
   return (
     <>
       <SelectField
-        label="Propriété"
+        label={requireProperty ? "Propriété *" : "Propriété"}
         name="property_id"
-        placeholder="— Aucune —"
+        required={requireProperty}
+        placeholder={requireProperty ? "Choisir…" : "— Aucune —"}
         value={property}
         onChange={(e) => setProperty(e.target.value)}
         options={(ref.data?.properties ?? []).map((p) => ({ value: p.id, label: p.name }))}

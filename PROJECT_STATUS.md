@@ -1,6 +1,6 @@
 # PROJECT_STATUS — SaaS immobilier
 
-Dernière mise à jour : 2026-12-04 — Phase 5 écrite (loyers, paiements, reçus, charges, dépenses) — NON compilée ici.
+Dernière mise à jour : 2026-12-04 — Phase 6 écrite (maintenance, documents, notifications, rapports) — NON compilée ici.
 
 ## Décisions prises
 - Départ du code scolaire, adapté. Nouveau dépôt GitHub et nouveau projet Supabase (compte Supabase séparé).
@@ -36,6 +36,11 @@ Non fait dans cette phase : téléversement du logo de l'organisation, test avec
 - Charges et dépenses : liste, ajout, modification, suppression ; rattachement optionnel à une propriété / un logement.
 - Aucune migration nouvelle : la base de la Phase 2 couvrait déjà ces règles.
 - Non fait : charges refacturées aux locataires, envoi du reçu par message, rapports (Phase 6).
+
+## Phase 6 — écrite, non vérifiée par un build
+- Base : migration 0009. `refresh_my_notifications()` (appelée à l'ouverture de l'app : expire les baux terminés de l'organisation de l'appelant et crée les notifications du jour sans doublon : loyer à venir sous 3 jours, loyer en retard, bail finissant sous 30 jours, abonnement bientôt expiré / expiré), `generate_all_notifications()` (tâche quotidienne, inaccessible aux connectés, planifiée à 6 h seulement si l'extension `pg_cron` est activée sur le projet Supabase), `report_financial(du, au)`. 11 tests ajoutés : 190 vérifications, 0 échec.
+- Écrans : maintenance (demandes, priorité, statut, coûts par demande), documents (fichiers privés PDF / images 10 Mo max, ouverture par lien temporaire de 2 minutes, suppression du fichier et de la ligne), notifications (cloche avec compteur de non lues), rapports (période d'un an maximum, résultat par propriété, impayés, export CSV pour Excel, impression).
+- Non fait : notification de mise à jour de maintenance, facturation automatique des loyers par tâche planifiée (le bouton « Générer les factures du mois » reste manuel), rapport Excel natif (CSV à la place : la bibliothèque `xlsx` a une faille connue).
 
 ## En attente
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.

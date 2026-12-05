@@ -490,6 +490,35 @@ select t.check('16e super-admin sans organisation: pas de chiffres métier', t.t
 reset role;
 set role anon;
 select t.check('16f anonyme: tableau de bord refusé', t.try('select public.dashboard_summary()') like 'err:%');
+
+-- ---------- Notifications et rapport (Phase 6) ----------
+reset role;
+select count(*) as "B_BEFORE" from public.notifications where user_id = :'UB' \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'UA', false);
+select public.refresh_my_notifications() as "NA1" \gset
+select public.refresh_my_notifications() as "NA2" \gset
+select t.check('17a notifications A: la 2e exécution ne recrée rien (déduplication)', :NA2 = 0);
+select count(*) as "NA_COUNT" from public.notifications \gset
+select t.check('17b notifications A: A voit au moins celles créées', :NA_COUNT >= :NA1);
+reset role;
+select count(*) as "B_AFTER" from public.notifications where user_id = :'UB' \gset
+select t.check('17c refresh de A ne crée rien pour B', :B_AFTER = :B_BEFORE);
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'UB', false);
+select count(*) as "NB_SEES_A" from public.notifications where user_id = :'UA' \gset
+select t.check('17d B ne voit aucune notification de A', :NB_SEES_A = 0);
+select t.check('17e B ne peut pas lancer la génération globale', t.try('select public.generate_all_notifications()') like 'err:%');
+select t.check('17f B ne peut pas appeler la fonction interne', t.try('select public._generate_notifications(public.default_organization_id())') like 'err:%');
+select set_config('request.jwt.claim.sub', :'UA', false);
+select (public.report_financial(date '2000-01-01', date '2000-01-01' + 300)->>'collected')::numeric as "RA_C" \gset
+select t.check('17g rapport A: encaissé = paiements valides de A sur la période',
+  :RA_C = (select coalesce(sum(amount),0) from public.rent_payments where status='valid' and payment_date between date '2000-01-01' and date '2000-01-01' + 300));
+select t.check('17h rapport: période inversée refusée', t.try('select public.report_financial(current_date, current_date - 1)') like 'err:%');
+select t.check('17i rapport: période > 1 an refusée', t.try('select public.report_financial(current_date - 400, current_date)') like 'err:%');
+select set_config('request.jwt.claim.sub', :'UC', false);
+select t.check('17j compte sans organisation: rapport refusé', t.try('select public.report_financial(current_date - 10, current_date)') like 'err:%');
+select t.check('17k compte sans organisation: refresh renvoie 0 sans toucher à rien', public.refresh_my_notifications() = 0);
 reset role;
 
 -- =====================================================================

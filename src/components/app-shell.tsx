@@ -10,6 +10,7 @@ import { initials } from "@/lib/format";
 import { Logo } from "@/components/logo";
 import { ChangePasswordButton } from "@/components/change-password-button";
 import { PrintButton, PrintLetterhead, PrintStyles } from "@/components/print-chrome";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { SubscriptionBanner } from "@/components/subscription-banner";
 import type { CurrentUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -131,6 +132,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           >
             <Menu className="h-4 w-4" />
           </button>
+          <NotificationsBell />
           <PrintButton />
         </header>
         <main className="mx-auto max-w-[1240px] space-y-8 px-4 py-6 md:px-6 md:py-8">

@@ -103,3 +103,36 @@ export const EXPENSE_CATEGORIES: string[] = [
   "Frais de gestion",
   "Autre",
 ];
+
+export const MAINT_PRIORITIES: Option[] = [
+  { value: "low", label: "Basse" },
+  { value: "medium", label: "Moyenne" },
+  { value: "high", label: "Haute" },
+  { value: "urgent", label: "Urgente" },
+];
+
+export const MAINT_STATUSES: Option[] = [
+  { value: "open", label: "Ouverte" },
+  { value: "in_progress", label: "En cours" },
+  { value: "resolved", label: "Résolue" },
+  { value: "cancelled", label: "Annulée" },
+];
+
+export const DOCUMENT_TYPES: Option[] = [
+  { value: "lease", label: "Contrat de bail" },
+  { value: "inventory", label: "État des lieux" },
+  { value: "identity", label: "Pièce d'identité" },
+  { value: "insurance", label: "Assurance" },
+  { value: "tax", label: "Taxe / impôt" },
+  { value: "invoice", label: "Facture / devis" },
+  { value: "other", label: "Autre" },
+];
+
+export const NOTIFICATION_TYPES: Option[] = [
+  { value: "rent_due", label: "Loyer à venir" },
+  { value: "rent_overdue", label: "Loyer en retard" },
+  { value: "lease_expiring", label: "Bail" },
+  { value: "maintenance_update", label: "Maintenance" },
+  { value: "subscription_expiring", label: "Abonnement" },
+  { value: "system", label: "Information" },
+];

@@ -23,8 +23,10 @@
 - [x] Charges, dépenses.
 - [ ] `bun run build` et test sur un vrai projet Supabase.
 
-## Phase 6 — Opérations
-- [ ] Maintenance, documents (fichiers privés), notifications (`pg_cron`), rapports.
+## Phase 6 — Opérations : ÉCRITE, build à valider
+- [x] Maintenance (demandes et coûts), documents privés, notifications (base + cloche), rapports (écran, CSV, impression).
+- [ ] Activer `pg_cron` sur le projet Supabase pour la tâche quotidienne (facultatif : l'app rafraîchit déjà à l'ouverture).
+- [ ] `bun run build` et test sur un vrai projet Supabase.
 
 ## Phase 7 — Administration plateforme
 - [ ] Tableau de bord super-admin, vérification des paiements, organisations, suspension.

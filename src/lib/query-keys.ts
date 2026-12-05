@@ -10,3 +10,6 @@ export const EXPENSES_KEY = ["expenses"] as const;
 export const REF_DATA_KEY = ["ref-data"] as const;
 /** Tout ce que dépend d'un paiement ou d'une facture. */
 export const FINANCE_KEYS = [INVOICES_KEY, RENT_PAYMENTS_KEY, DASHBOARD_KEY] as const;
+export const MAINTENANCE_KEY = ["maintenance"] as const;
+export const DOCUMENTS_KEY = ["documents"] as const;
+export const NOTIFICATIONS_KEY = ["notifications"] as const;

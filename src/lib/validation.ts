@@ -197,3 +197,30 @@ export const expenseSchema = z.object({
   unit_id: z.string().optional(),
   description: z.string().trim().max(2000).optional(),
 });
+
+/* ------------------------------------------------------ opérations */
+
+export const maintenanceSchema = z.object({
+  title: z.string().trim().min(1, requiredMsg("Le titre")).max(200),
+  property_id: z.string().uuid("Choisissez une propriété."),
+  unit_id: z.string().optional(),
+  priority: z.string().min(1),
+  status: z.string().min(1),
+  description: z.string().trim().max(2000).optional(),
+});
+
+export const maintenanceCostSchema = z.object({
+  amount: z.coerce
+    .number({ invalid_type_error: "Montant invalide." })
+    .positive("Le montant doit être supérieur à zéro."),
+  expense_date: z.string().min(1, requiredMsg("La date")),
+  description: z.string().trim().max(1000).optional(),
+});
+
+export const documentSchema = z.object({
+  title: z.string().trim().min(1, requiredMsg("Le titre")).max(200),
+  document_type: z.string().optional(),
+  tenant_id: z.string().optional(),
+  property_id: z.string().optional(),
+  unit_id: z.string().optional(),
+});

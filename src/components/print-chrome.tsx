@@ -99,7 +99,7 @@ export function PrintButton() {
   }
 
   return (
-    <div className="ml-auto flex items-center gap-3 print:hidden">
+    <div className="flex items-center gap-3 print:hidden">
       <label className="hidden cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground md:flex">
         <input
           type="checkbox"

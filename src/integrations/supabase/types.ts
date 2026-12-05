@@ -478,6 +478,7 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string
+          dedupe_key: string | null
           id: string
           is_read: boolean
           message: string | null
@@ -488,6 +489,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          dedupe_key?: string | null
           id?: string
           is_read?: boolean
           message?: string | null
@@ -498,6 +500,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          dedupe_key?: string | null
           id?: string
           is_read?: boolean
           message?: string | null
@@ -1330,6 +1333,8 @@ export type Database = {
       my_organizations: { Args: never; Returns: string[] }
       my_subscription: { Args: never; Returns: { organization_id: string; plan_name: string; amount: number; currency: string; status: string; state: string; starts_at: string; expires_at: string; grace_days: number; grace_ends_at: string; days_left: number }[] }
       refresh_lease_statuses: { Args: never; Returns: number }
+      refresh_my_notifications: { Args: never; Returns: number }
+      report_financial: { Args: { p_from: string; p_to: string }; Returns: Json }
       role_in: { Args: { org: string }; Returns: Database["public"]["Enums"]["org_role"] }
       submit_subscription_payment: { Args: { p_amount?: number; p_method: string; p_paid_at?: string; p_reference: string }; Returns: string }
       subscription_state: { Args: { org: string }; Returns: string }
