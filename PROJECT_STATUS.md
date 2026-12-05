@@ -1,6 +1,6 @@
 # PROJECT_STATUS — SaaS immobilier
 
-Dernière mise à jour : 2026-12-04 — Phase 6 écrite (maintenance, documents, notifications, rapports) — NON compilée ici.
+Dernière mise à jour : 2026-12-04 — Phase 7 écrite (administration de la plateforme) — NON compilée ici.
 
 ## Décisions prises
 - Départ du code scolaire, adapté. Nouveau dépôt GitHub et nouveau projet Supabase (compte Supabase séparé).
@@ -41,6 +41,11 @@ Non fait dans cette phase : téléversement du logo de l'organisation, test avec
 - Base : migration 0009. `refresh_my_notifications()` (appelée à l'ouverture de l'app : expire les baux terminés de l'organisation de l'appelant et crée les notifications du jour sans doublon : loyer à venir sous 3 jours, loyer en retard, bail finissant sous 30 jours, abonnement bientôt expiré / expiré), `generate_all_notifications()` (tâche quotidienne, inaccessible aux connectés, planifiée à 6 h seulement si l'extension `pg_cron` est activée sur le projet Supabase), `report_financial(du, au)`. 11 tests ajoutés : 190 vérifications, 0 échec.
 - Écrans : maintenance (demandes, priorité, statut, coûts par demande), documents (fichiers privés PDF / images 10 Mo max, ouverture par lien temporaire de 2 minutes, suppression du fichier et de la ligne), notifications (cloche avec compteur de non lues), rapports (période d'un an maximum, résultat par propriété, impayés, export CSV pour Excel, impression).
 - Non fait : notification de mise à jour de maintenance, facturation automatique des loyers par tâche planifiée (le bouton « Générer les factures du mois » reste manuel), rapport Excel natif (CSV à la place : la bibliothèque `xlsx` a une faille connue).
+
+## Phase 7 — écrite, non vérifiée par un build
+- Espace plateforme (`/plateforme`, lien « Espace plateforme » dans le menu pour le super-admin) : statistiques complètes par état d'abonnement, paiements à vérifier (valider / refuser avec motif), historique des paiements vérifiés et refusés, organisations avec recherche, suspension / réactivation d'abonnement et blocage de compte, dernières inscriptions, activité récente des comptes.
+- Le super-admin ne voit jamais les données métier : les fonctions `admin_*` ne renvoient que des informations de compte et d'abonnement (testé en Phase 2). Aucune migration nouvelle.
+- Non fait : création du premier super-admin depuis l'interface (volontaire : script `supabase/bootstrap/first_super_admin.sql`), prolongation manuelle d'un abonnement sans paiement.
 
 ## En attente
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.

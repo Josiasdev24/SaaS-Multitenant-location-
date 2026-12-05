@@ -65,6 +65,15 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
             </Link>
           );
         })}
+        {user.isSuperAdmin ? (
+          <Link
+            to="/plateforme"
+            onClick={() => setOpen(false)}
+            className="mt-3 flex items-center rounded-md border-l-4 border-transparent px-3 py-2 text-[13px] text-primary-foreground/80 hover:bg-brand-sky/25 hover:text-primary-foreground"
+          >
+            Espace plateforme
+          </Link>
+        ) : null}
       </nav>
       <div className="border-t border-primary-foreground/20 p-3">
         <div className="flex items-center gap-3 rounded-md px-2 py-2">

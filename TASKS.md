@@ -28,8 +28,9 @@
 - [ ] Activer `pg_cron` sur le projet Supabase pour la tâche quotidienne (facultatif : l'app rafraîchit déjà à l'ouverture).
 - [ ] `bun run build` et test sur un vrai projet Supabase.
 
-## Phase 7 — Administration plateforme
-- [ ] Tableau de bord super-admin, vérification des paiements, organisations, suspension.
+## Phase 7 — Administration plateforme : ÉCRITE, build à valider
+- [x] Tableau de bord super-admin, vérification des paiements, historique, organisations, suspension, activité.
+- [ ] `bun run build` et test sur un vrai projet Supabase.
 
 ## Phase 8 — Qualité
 - [ ] Tests RLS sur un vrai projet Supabase de test, responsive, gestion d'erreurs, build de production, déploiement Vercel (cible de build à régler).

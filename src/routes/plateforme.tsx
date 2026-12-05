@@ -41,7 +41,21 @@ const KEYS = {
   pending: ["platform", "pending-payments"],
   orgs: ["platform", "organizations"],
   regs: ["platform", "registrations"],
+  history: ["platform", "payment-history"],
+  activity: ["platform", "activity"],
 } as const;
+
+const ACTION_LABELS: Record<string, string> = {
+  INSERT: "création",
+  UPDATE: "modification",
+  DELETE: "suppression",
+};
+const ENTITY_LABELS: Record<string, string> = {
+  organizations: "organisation",
+  organization_members: "membre",
+  subscriptions: "abonnement",
+  subscription_payments: "paiement d'abonnement",
+};
 
 function methodLabel(value: string): string {
   return PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value;
@@ -100,6 +114,34 @@ function PlatformPage() {
       return data;
     },
   });
+
+  const history = useQuery({
+    queryKey: KEYS.history,
+    enabled,
+    queryFn: async () => {
+      const [v, r] = await Promise.all([
+        supabase.rpc("admin_list_subscription_payments", { p_status: "verified", p_limit: 30 }),
+        supabase.rpc("admin_list_subscription_payments", { p_status: "rejected", p_limit: 30 }),
+      ]);
+      if (v.error) throw new Error(v.error.message);
+      if (r.error) throw new Error(r.error.message);
+      return [...(v.data ?? []), ...(r.data ?? [])]
+        .sort((a, b) =>
+          (b.verified_at ?? b.created_at).localeCompare(a.verified_at ?? a.created_at),
+        )
+        .slice(0, 30);
+    },
+  });
+  const activity = useQuery({
+    queryKey: KEYS.activity,
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_recent_activity", { p_limit: 30 });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+  const [orgSearch, setOrgSearch] = useState("");
 
   const verify = useMutation({
     mutationFn: async (input: { id: string; approve: boolean; reason?: string }) => {
@@ -211,6 +253,10 @@ function PlatformPage() {
         <KpiGrid>
           <Kpi label="Organisations" value={String(s["total_organizations"] ?? 0)} />
           <Kpi label="Abonnements actifs" value={String(s["active_subscriptions"] ?? 0)} />
+          <Kpi label="En période de grâce" value={String(s["grace_subscriptions"] ?? 0)} />
+          <Kpi label="Expirés" value={String(s["expired_subscriptions"] ?? 0)} />
+          <Kpi label="En attente de 1er paiement" value={String(s["pending_subscriptions"] ?? 0)} />
+          <Kpi label="Suspendus" value={String(s["suspended_subscriptions"] ?? 0)} />
           <Kpi label="Paiements à vérifier" value={String(s["pending_verifications"] ?? 0)} />
           <Kpi
             label="Revenu mensuel récurrent"
@@ -290,77 +336,91 @@ function PlatformPage() {
       </Section>
 
       <Section title="Organisations">
+        <input
+          value={orgSearch}
+          onChange={(e) => setOrgSearch(e.target.value)}
+          placeholder="Rechercher (organisation, propriétaire, e-mail)…"
+          className="mb-3 h-10 w-full max-w-sm rounded-md border border-border bg-card px-3 text-[14px]"
+        />
         {orgs.isPending ? <LoadingBlock /> : null}
         {orgs.error ? <ErrorBlock message={orgs.error.message} /> : null}
         {orgs.data && orgs.data.length === 0 ? (
           <p className="text-[13px] text-muted-foreground">Aucune organisation pour l'instant.</p>
         ) : null}
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {(orgs.data ?? []).map((o) => {
-            const state = o.subscription_state as SubscriptionState;
-            const blocked = o.status !== "active";
-            return (
-              <li
-                key={o.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13px]"
-              >
-                <div>
-                  <div className="font-medium">{o.name}</div>
-                  <div className="text-muted-foreground">
-                    {o.owner_name} · {o.owner_email}
-                    {o.expires_at ? ` · expire le ${dateFr(o.expires_at)}` : ""}
+          {(orgs.data ?? [])
+            .filter(
+              (o) =>
+                !orgSearch.trim() ||
+                `${o.name} ${o.owner_name} ${o.owner_email}`
+                  .toLowerCase()
+                  .includes(orgSearch.trim().toLowerCase()),
+            )
+            .map((o) => {
+              const state = o.subscription_state as SubscriptionState;
+              const blocked = o.status !== "active";
+              return (
+                <li
+                  key={o.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13px]"
+                >
+                  <div>
+                    <div className="font-medium">{o.name}</div>
+                    <div className="text-muted-foreground">
+                      {o.owner_name} · {o.owner_email}
+                      {o.expires_at ? ` · expire le ${dateFr(o.expires_at)}` : ""}
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Tag
-                    tone={
-                      state === "active"
-                        ? "ok"
-                        : state === "grace" || state === "pending"
-                          ? "partial"
-                          : "late"
-                    }
-                  >
-                    {STATE_LABELS[state] ?? o.subscription_state}
-                  </Tag>
-                  {blocked ? <Tag tone="late">Compte bloqué</Tag> : null}
-                  {state === "suspended" ? (
-                    <button
-                      className={BUTTON_OUTLINE_CLASS}
-                      disabled={orgAction.isPending}
-                      onClick={() => orgAction.mutate({ org: o.id, action: "reactivate" })}
-                    >
-                      Réactiver l'abonnement
-                    </button>
-                  ) : (
-                    <button
-                      className={BUTTON_OUTLINE_CLASS}
-                      disabled={orgAction.isPending}
-                      onClick={() =>
-                        window.confirm(`Suspendre l'abonnement de « ${o.name} » ?`) &&
-                        orgAction.mutate({ org: o.id, action: "suspend" })
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Tag
+                      tone={
+                        state === "active"
+                          ? "ok"
+                          : state === "grace" || state === "pending"
+                            ? "partial"
+                            : "late"
                       }
                     >
-                      Suspendre l'abonnement
+                      {STATE_LABELS[state] ?? o.subscription_state}
+                    </Tag>
+                    {blocked ? <Tag tone="late">Compte bloqué</Tag> : null}
+                    {state === "suspended" ? (
+                      <button
+                        className={BUTTON_OUTLINE_CLASS}
+                        disabled={orgAction.isPending}
+                        onClick={() => orgAction.mutate({ org: o.id, action: "reactivate" })}
+                      >
+                        Réactiver l'abonnement
+                      </button>
+                    ) : (
+                      <button
+                        className={BUTTON_OUTLINE_CLASS}
+                        disabled={orgAction.isPending}
+                        onClick={() =>
+                          window.confirm(`Suspendre l'abonnement de « ${o.name} » ?`) &&
+                          orgAction.mutate({ org: o.id, action: "suspend" })
+                        }
+                      >
+                        Suspendre l'abonnement
+                      </button>
+                    )}
+                    <button
+                      className={BUTTON_OUTLINE_CLASS}
+                      disabled={orgAction.isPending}
+                      onClick={() => {
+                        const msg = blocked
+                          ? `Débloquer l'accès de « ${o.name} » ?`
+                          : `Bloquer tout accès de « ${o.name} » ? Le propriétaire ne pourra plus se connecter à son espace.`;
+                        if (window.confirm(msg))
+                          orgAction.mutate({ org: o.id, action: blocked ? "unblock" : "block" });
+                      }}
+                    >
+                      {blocked ? "Débloquer le compte" : "Bloquer le compte"}
                     </button>
-                  )}
-                  <button
-                    className={BUTTON_OUTLINE_CLASS}
-                    disabled={orgAction.isPending}
-                    onClick={() => {
-                      const msg = blocked
-                        ? `Débloquer l'accès de « ${o.name} » ?`
-                        : `Bloquer tout accès de « ${o.name} » ? Le propriétaire ne pourra plus se connecter à son espace.`;
-                      if (window.confirm(msg))
-                        orgAction.mutate({ org: o.id, action: blocked ? "unblock" : "block" });
-                    }}
-                  >
-                    {blocked ? "Débloquer le compte" : "Bloquer le compte"}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+                  </div>
+                </li>
+              );
+            })}
         </ul>
       </Section>
 
@@ -376,6 +436,60 @@ function PlatformPage() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title="Historique des paiements d'abonnement">
+        {history.error ? <ErrorBlock message={history.error.message} /> : null}
+        {history.data && history.data.length === 0 ? (
+          <p className="text-[13px] text-muted-foreground">
+            Aucun paiement vérifié ou refusé pour l'instant.
+          </p>
+        ) : null}
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {(history.data ?? []).map((p) => (
+            <li key={p.id} className="flex flex-wrap justify-between gap-3 px-4 py-2.5 text-[13px]">
+              <span>
+                {p.organization_name}{" "}
+                <span className="text-muted-foreground">
+                  · {money(p.amount)} · réf. {p.transaction_reference}
+                </span>
+                {p.status === "rejected" && p.rejection_reason ? (
+                  <span className="block text-late">Refusé : {p.rejection_reason}</span>
+                ) : null}
+              </span>
+              <span className="flex items-center gap-2">
+                <Tag tone={p.status === "verified" ? "ok" : "late"}>
+                  {p.status === "verified" ? `Validé (${p.months_granted} mois)` : "Refusé"}
+                </Tag>
+                <span className="text-muted-foreground">
+                  {dateFr(p.verified_at ?? p.created_at)}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Activité récente des comptes">
+        {activity.error ? <ErrorBlock message={activity.error.message} /> : null}
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {(activity.data ?? []).map((a, i) => (
+            <li key={i} className="flex justify-between gap-3 px-4 py-2.5 text-[13px]">
+              <span>
+                {a.organization_name ?? "—"}{" "}
+                <span className="text-muted-foreground">
+                  · {ACTION_LABELS[a.action] ?? a.action} ·{" "}
+                  {ENTITY_LABELS[a.entity_type] ?? a.entity_type}
+                </span>
+              </span>
+              <span className="text-muted-foreground">{dateFr(a.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Seuls les événements de compte et d'abonnement sont visibles ici : jamais les biens,
+          locataires, loyers ou fichiers des clients.
+        </p>
       </Section>
     </div>
   );
