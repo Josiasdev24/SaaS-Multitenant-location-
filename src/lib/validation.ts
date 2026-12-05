@@ -139,12 +139,17 @@ export const leaseSchema = z
   });
 
 /** Transforme les champs texte vides en null pour la base. */
-export function emptyToNull<T extends Record<string, unknown>>(
-  values: T,
-): { [K in keyof T]-?: Exclude<T[K], undefined | ""> | null } {
+type OptionalKeys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? K : never }[keyof T];
+
+/** Champs facultatifs : toujours présents, `null` si vides. Champs obligatoires : inchangés. */
+export type NullifiedOptionals<T> = { [K in Exclude<keyof T, OptionalKeys<T>>]: T[K] } & {
+  [K in OptionalKeys<T>]-?: Exclude<T[K], undefined | ""> | null;
+};
+
+export function emptyToNull<T extends Record<string, unknown>>(values: T): NullifiedOptionals<T> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(values)) out[k] = v === "" || v === undefined ? null : v;
-  return out as { [K in keyof T]-?: Exclude<T[K], undefined | ""> | null };
+  return out as NullifiedOptionals<T>;
 }
 
 /** Lit un FormData en objet simple de chaînes. */
