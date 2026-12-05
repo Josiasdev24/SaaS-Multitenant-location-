@@ -67,7 +67,13 @@ function AuthPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) {
-      toast.error("Connexion impossible", { description: error.message });
+      const msg = error.message.toLowerCase();
+      const description = msg.includes("not confirmed")
+        ? "Votre adresse e-mail n'est pas encore confirmée. Ouvrez le lien reçu par e-mail, puis réessayez."
+        : msg.includes("invalid login")
+          ? "Adresse e-mail ou mot de passe incorrect."
+          : error.message;
+      toast.error("Connexion impossible", { description, duration: 8000 });
       return;
     }
     navigate({ to: "/", replace: true });
@@ -103,6 +109,7 @@ function AuthPage() {
     // Confirmation par e-mail activée sur le projet Supabase : pas de session tant que le lien n'est pas ouvert.
     toast.success(
       "Compte créé. Ouvrez le lien reçu par e-mail pour confirmer votre adresse, puis connectez-vous.",
+      { duration: 12000 },
     );
     setMode("login");
   }
