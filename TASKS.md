@@ -18,9 +18,10 @@
 - [ ] `bun run build` (non exécuté faute de réseau) et test sur un vrai projet Supabase.
 - [ ] Documents du bail, photos par logement.
 
-## Phase 5 — Finances
-- [ ] Factures (génération mensuelle), paiements partiels et complets, annulation, reçus imprimables.
-- [ ] Charges, dépenses.
+## Phase 5 — Finances : ÉCRITE, build à valider
+- [x] Factures (génération mensuelle), paiements partiels et complets, annulation, reçus imprimables.
+- [x] Charges, dépenses.
+- [ ] `bun run build` et test sur un vrai projet Supabase.
 
 ## Phase 6 — Opérations
 - [ ] Maintenance, documents (fichiers privés), notifications (`pg_cron`), rapports.

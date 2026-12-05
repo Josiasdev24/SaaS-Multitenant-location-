@@ -1,6 +1,6 @@
 # PROJECT_STATUS — SaaS immobilier
 
-Dernière mise à jour : 2026-12-04 — Phase 4 écrite (tableau de bord, propriétés, logements, locataires, baux) — NON compilée ici.
+Dernière mise à jour : 2026-12-04 — Phase 5 écrite (loyers, paiements, reçus, charges, dépenses) — NON compilée ici.
 
 ## Décisions prises
 - Départ du code scolaire, adapté. Nouveau dépôt GitHub et nouveau projet Supabase (compte Supabase séparé).
@@ -29,6 +29,13 @@ Non fait dans cette phase : téléversement du logo de l'organisation, test avec
 - Écrans : tableau de bord, propriétés (liste, recherche, ajout), fiche propriété (modifier, archiver, supprimer protégé, logements ajout / modification / suppression protégée, photos multiples avec photo principale), locataires, baux (création avec contrôle de chevauchement par la base, résiliation).
 - Les suppressions refusées par la base (liens avec baux, paiements) affichent un message français. Écriture désactivée en lecture seule.
 - Non fait : documents du bail, photos par logement (le schéma le permet), pagination côté serveur (client seulement).
+
+## Phase 5 — écrite, non vérifiée par un build
+- Loyers : génération des factures du mois (fonction SQL existante), liste par mois ou impayés en retard, totaux, encaissement (partiel ou total, jamais au-delà du solde, imposé par la base), annulation / rétablissement d'une facture sans paiement.
+- Paiements : historique, recherche, annulation avec motif obligatoire (aucune modification ni suppression), reçu numéroté imprimable (marqué « annulé » si le paiement l'est).
+- Charges et dépenses : liste, ajout, modification, suppression ; rattachement optionnel à une propriété / un logement.
+- Aucune migration nouvelle : la base de la Phase 2 couvrait déjà ces règles.
+- Non fait : charges refacturées aux locataires, envoi du reçu par message, rapports (Phase 6).
 
 ## En attente
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.

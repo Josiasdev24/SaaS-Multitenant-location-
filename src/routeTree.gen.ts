@@ -15,11 +15,16 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PlateformeRouteImport } from './routes/plateforme'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAbonnementIndexRouteImport } from './routes/_authenticated/abonnement.index'
-import { Route as AuthenticatedParametresIndexRouteImport } from './routes/_authenticated/parametres.index'
 import { Route as AuthenticatedBauxIndexRouteImport } from './routes/_authenticated/baux.index'
+import { Route as AuthenticatedChargesIndexRouteImport } from './routes/_authenticated/charges.index'
+import { Route as AuthenticatedDepensesIndexRouteImport } from './routes/_authenticated/depenses.index'
 import { Route as AuthenticatedLocatairesIndexRouteImport } from './routes/_authenticated/locataires.index'
+import { Route as AuthenticatedLoyersIndexRouteImport } from './routes/_authenticated/loyers.index'
+import { Route as AuthenticatedPaiementsIndexRouteImport } from './routes/_authenticated/paiements.index'
+import { Route as AuthenticatedParametresIndexRouteImport } from './routes/_authenticated/parametres.index'
 import { Route as AuthenticatedProprietesIndexRouteImport } from './routes/_authenticated/proprietes.index'
 import { Route as AuthenticatedProprietesPropertyIdRouteImport } from './routes/_authenticated/proprietes.$propertyId'
+import { Route as AuthenticatedRecuPaymentIdRouteImport } from './routes/_authenticated/recu.$paymentId'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -51,31 +56,64 @@ const AuthenticatedAbonnementIndexRoute =
     path: '/abonnement/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedBauxIndexRoute =
+  AuthenticatedBauxIndexRouteImport.update({
+    id: '/baux/',
+    path: '/baux/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedChargesIndexRoute =
+  AuthenticatedChargesIndexRouteImport.update({
+    id: '/charges/',
+    path: '/charges/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDepensesIndexRoute =
+  AuthenticatedDepensesIndexRouteImport.update({
+    id: '/depenses/',
+    path: '/depenses/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLocatairesIndexRoute =
+  AuthenticatedLocatairesIndexRouteImport.update({
+    id: '/locataires/',
+    path: '/locataires/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLoyersIndexRoute =
+  AuthenticatedLoyersIndexRouteImport.update({
+    id: '/loyers/',
+    path: '/loyers/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPaiementsIndexRoute =
+  AuthenticatedPaiementsIndexRouteImport.update({
+    id: '/paiements/',
+    path: '/paiements/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedParametresIndexRoute =
   AuthenticatedParametresIndexRouteImport.update({
     id: '/parametres/',
     path: '/parametres/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedBauxIndexRoute = AuthenticatedBauxIndexRouteImport.update({
-  id: '/baux/',
-  path: '/baux/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedLocatairesIndexRoute = AuthenticatedLocatairesIndexRouteImport.update({
-  id: '/locataires/',
-  path: '/locataires/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedProprietesIndexRoute = AuthenticatedProprietesIndexRouteImport.update({
-  id: '/proprietes/',
-  path: '/proprietes/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedProprietesIndexRoute =
+  AuthenticatedProprietesIndexRouteImport.update({
+    id: '/proprietes/',
+    path: '/proprietes/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProprietesPropertyIdRoute =
   AuthenticatedProprietesPropertyIdRouteImport.update({
     id: '/proprietes/$propertyId',
     path: '/proprietes/$propertyId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedRecuPaymentIdRoute =
+  AuthenticatedRecuPaymentIdRouteImport.update({
+    id: '/recu/$paymentId',
+    path: '/recu/$paymentId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -85,11 +123,16 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/plateforme': typeof PlateformeRoute
   '/abonnement/': typeof AuthenticatedAbonnementIndexRoute
-  '/parametres/': typeof AuthenticatedParametresIndexRoute
   '/baux/': typeof AuthenticatedBauxIndexRoute
+  '/charges/': typeof AuthenticatedChargesIndexRoute
+  '/depenses/': typeof AuthenticatedDepensesIndexRoute
   '/locataires/': typeof AuthenticatedLocatairesIndexRoute
+  '/loyers/': typeof AuthenticatedLoyersIndexRoute
+  '/paiements/': typeof AuthenticatedPaiementsIndexRoute
+  '/parametres/': typeof AuthenticatedParametresIndexRoute
   '/proprietes/': typeof AuthenticatedProprietesIndexRoute
   '/proprietes/$propertyId': typeof AuthenticatedProprietesPropertyIdRoute
+  '/recu/$paymentId': typeof AuthenticatedRecuPaymentIdRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -97,11 +140,16 @@ export interface FileRoutesByTo {
   '/plateforme': typeof PlateformeRoute
   '/': typeof AuthenticatedIndexRoute
   '/abonnement': typeof AuthenticatedAbonnementIndexRoute
-  '/parametres': typeof AuthenticatedParametresIndexRoute
   '/baux': typeof AuthenticatedBauxIndexRoute
+  '/charges': typeof AuthenticatedChargesIndexRoute
+  '/depenses': typeof AuthenticatedDepensesIndexRoute
   '/locataires': typeof AuthenticatedLocatairesIndexRoute
+  '/loyers': typeof AuthenticatedLoyersIndexRoute
+  '/paiements': typeof AuthenticatedPaiementsIndexRoute
+  '/parametres': typeof AuthenticatedParametresIndexRoute
   '/proprietes': typeof AuthenticatedProprietesIndexRoute
   '/proprietes/$propertyId': typeof AuthenticatedProprietesPropertyIdRoute
+  '/recu/$paymentId': typeof AuthenticatedRecuPaymentIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -111,11 +159,16 @@ export interface FileRoutesById {
   '/plateforme': typeof PlateformeRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/abonnement/': typeof AuthenticatedAbonnementIndexRoute
-  '/_authenticated/parametres/': typeof AuthenticatedParametresIndexRoute
   '/_authenticated/baux/': typeof AuthenticatedBauxIndexRoute
+  '/_authenticated/charges/': typeof AuthenticatedChargesIndexRoute
+  '/_authenticated/depenses/': typeof AuthenticatedDepensesIndexRoute
   '/_authenticated/locataires/': typeof AuthenticatedLocatairesIndexRoute
+  '/_authenticated/loyers/': typeof AuthenticatedLoyersIndexRoute
+  '/_authenticated/paiements/': typeof AuthenticatedPaiementsIndexRoute
+  '/_authenticated/parametres/': typeof AuthenticatedParametresIndexRoute
   '/_authenticated/proprietes/': typeof AuthenticatedProprietesIndexRoute
   '/_authenticated/proprietes/$propertyId': typeof AuthenticatedProprietesPropertyIdRoute
+  '/_authenticated/recu/$paymentId': typeof AuthenticatedRecuPaymentIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -125,11 +178,16 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/plateforme'
     | '/abonnement/'
-    | '/parametres/'
     | '/baux/'
+    | '/charges/'
+    | '/depenses/'
     | '/locataires/'
+    | '/loyers/'
+    | '/paiements/'
+    | '/parametres/'
     | '/proprietes/'
     | '/proprietes/$propertyId'
+    | '/recu/$paymentId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -137,11 +195,16 @@ export interface FileRouteTypes {
     | '/plateforme'
     | '/'
     | '/abonnement'
-    | '/parametres'
     | '/baux'
+    | '/charges'
+    | '/depenses'
     | '/locataires'
+    | '/loyers'
+    | '/paiements'
+    | '/parametres'
     | '/proprietes'
     | '/proprietes/$propertyId'
+    | '/recu/$paymentId'
   id:
     | '__root__'
     | '/_authenticated'
@@ -150,11 +213,16 @@ export interface FileRouteTypes {
     | '/plateforme'
     | '/_authenticated/'
     | '/_authenticated/abonnement/'
-    | '/_authenticated/parametres/'
     | '/_authenticated/baux/'
+    | '/_authenticated/charges/'
+    | '/_authenticated/depenses/'
     | '/_authenticated/locataires/'
+    | '/_authenticated/loyers/'
+    | '/_authenticated/paiements/'
+    | '/_authenticated/parametres/'
     | '/_authenticated/proprietes/'
     | '/_authenticated/proprietes/$propertyId'
+    | '/_authenticated/recu/$paymentId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -208,13 +276,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAbonnementIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/parametres/': {
-      id: '/_authenticated/parametres/'
-      path: '/parametres'
-      fullPath: '/parametres/'
-      preLoaderRoute: typeof AuthenticatedParametresIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/baux/': {
       id: '/_authenticated/baux/'
       path: '/baux'
@@ -222,11 +283,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBauxIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/charges/': {
+      id: '/_authenticated/charges/'
+      path: '/charges'
+      fullPath: '/charges/'
+      preLoaderRoute: typeof AuthenticatedChargesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/depenses/': {
+      id: '/_authenticated/depenses/'
+      path: '/depenses'
+      fullPath: '/depenses/'
+      preLoaderRoute: typeof AuthenticatedDepensesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/locataires/': {
       id: '/_authenticated/locataires/'
       path: '/locataires'
       fullPath: '/locataires/'
       preLoaderRoute: typeof AuthenticatedLocatairesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/loyers/': {
+      id: '/_authenticated/loyers/'
+      path: '/loyers'
+      fullPath: '/loyers/'
+      preLoaderRoute: typeof AuthenticatedLoyersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/paiements/': {
+      id: '/_authenticated/paiements/'
+      path: '/paiements'
+      fullPath: '/paiements/'
+      preLoaderRoute: typeof AuthenticatedPaiementsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/parametres/': {
+      id: '/_authenticated/parametres/'
+      path: '/parametres'
+      fullPath: '/parametres/'
+      preLoaderRoute: typeof AuthenticatedParametresIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/proprietes/': {
@@ -243,27 +339,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProprietesPropertyIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/recu/$paymentId': {
+      id: '/_authenticated/recu/$paymentId'
+      path: '/recu/$paymentId'
+      fullPath: '/recu/$paymentId'
+      preLoaderRoute: typeof AuthenticatedRecuPaymentIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAbonnementIndexRoute: typeof AuthenticatedAbonnementIndexRoute
-  AuthenticatedParametresIndexRoute: typeof AuthenticatedParametresIndexRoute
   AuthenticatedBauxIndexRoute: typeof AuthenticatedBauxIndexRoute
+  AuthenticatedChargesIndexRoute: typeof AuthenticatedChargesIndexRoute
+  AuthenticatedDepensesIndexRoute: typeof AuthenticatedDepensesIndexRoute
   AuthenticatedLocatairesIndexRoute: typeof AuthenticatedLocatairesIndexRoute
+  AuthenticatedLoyersIndexRoute: typeof AuthenticatedLoyersIndexRoute
+  AuthenticatedPaiementsIndexRoute: typeof AuthenticatedPaiementsIndexRoute
+  AuthenticatedParametresIndexRoute: typeof AuthenticatedParametresIndexRoute
   AuthenticatedProprietesIndexRoute: typeof AuthenticatedProprietesIndexRoute
   AuthenticatedProprietesPropertyIdRoute: typeof AuthenticatedProprietesPropertyIdRoute
+  AuthenticatedRecuPaymentIdRoute: typeof AuthenticatedRecuPaymentIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAbonnementIndexRoute: AuthenticatedAbonnementIndexRoute,
-  AuthenticatedParametresIndexRoute: AuthenticatedParametresIndexRoute,
   AuthenticatedBauxIndexRoute: AuthenticatedBauxIndexRoute,
+  AuthenticatedChargesIndexRoute: AuthenticatedChargesIndexRoute,
+  AuthenticatedDepensesIndexRoute: AuthenticatedDepensesIndexRoute,
   AuthenticatedLocatairesIndexRoute: AuthenticatedLocatairesIndexRoute,
+  AuthenticatedLoyersIndexRoute: AuthenticatedLoyersIndexRoute,
+  AuthenticatedPaiementsIndexRoute: AuthenticatedPaiementsIndexRoute,
+  AuthenticatedParametresIndexRoute: AuthenticatedParametresIndexRoute,
   AuthenticatedProprietesIndexRoute: AuthenticatedProprietesIndexRoute,
   AuthenticatedProprietesPropertyIdRoute: AuthenticatedProprietesPropertyIdRoute,
+  AuthenticatedRecuPaymentIdRoute: AuthenticatedRecuPaymentIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

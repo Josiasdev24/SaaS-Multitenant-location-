@@ -1,8 +1,18 @@
 /**
  * Menu du propriétaire. Chaque écran ajouté dans une phase suivante s'ajoute ici
- * (Phase 5 : loyers, charges, dépenses ; Phase 6 : maintenance, documents, rapports).
+ * (Phase 6 : maintenance, documents, rapports).
  */
-export type NavPath = "/" | "/proprietes" | "/locataires" | "/baux" | "/abonnement" | "/parametres";
+export type NavPath =
+  | "/"
+  | "/proprietes"
+  | "/locataires"
+  | "/baux"
+  | "/loyers"
+  | "/paiements"
+  | "/charges"
+  | "/depenses"
+  | "/abonnement"
+  | "/parametres";
 
 export type NavItem = {
   label: string;
@@ -14,6 +24,10 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Propriétés", to: "/proprietes" },
   { label: "Locataires", to: "/locataires" },
   { label: "Baux", to: "/baux" },
+  { label: "Loyers", to: "/loyers" },
+  { label: "Paiements", to: "/paiements" },
+  { label: "Charges", to: "/charges" },
+  { label: "Dépenses", to: "/depenses" },
   { label: "Abonnement", to: "/abonnement" },
   { label: "Paramètres", to: "/parametres" },
 ];

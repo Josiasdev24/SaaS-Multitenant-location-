@@ -155,3 +155,45 @@ export function formToObject(form: FormData): Record<string, string> {
   });
   return out;
 }
+
+/* ------------------------------------------------------ finances */
+
+export const rentPaymentSchema = z.object({
+  amount: z.coerce
+    .number({ invalid_type_error: "Montant invalide." })
+    .positive("Le montant doit être supérieur à zéro."),
+  payment_date: z.string().min(1, requiredMsg("La date du paiement")),
+  payment_method: z.string().min(1, requiredMsg("Le mode de paiement")),
+  transaction_reference: z.string().trim().max(200).optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+export const cancelReasonSchema = z.object({
+  reason: z.string().trim().min(1, requiredMsg("Le motif d'annulation")).max(500),
+});
+
+export const chargeSchema = z.object({
+  name: z.string().trim().min(1, requiredMsg("Le libellé")).max(200),
+  category: z.string().min(1),
+  amount: z.coerce
+    .number({ invalid_type_error: "Montant invalide." })
+    .min(0, "Le montant ne peut pas être négatif."),
+  frequency: z.string().min(1),
+  status: z.string().min(1),
+  property_id: z.string().optional(),
+  unit_id: z.string().optional(),
+  due_date: z.string().optional(),
+  description: z.string().trim().max(2000).optional(),
+});
+
+export const expenseSchema = z.object({
+  category: z.string().trim().min(1, requiredMsg("La catégorie")).max(100),
+  amount: z.coerce
+    .number({ invalid_type_error: "Montant invalide." })
+    .positive("Le montant doit être supérieur à zéro."),
+  expense_date: z.string().min(1, requiredMsg("La date")),
+  payment_method: z.string().trim().max(50).optional(),
+  property_id: z.string().optional(),
+  unit_id: z.string().optional(),
+  description: z.string().trim().max(2000).optional(),
+});

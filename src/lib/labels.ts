@@ -53,3 +53,53 @@ export function labelOf(options: Option[], value: string | null | undefined): st
   if (!value) return "—";
   return options.find((o) => o.value === value)?.label ?? value;
 }
+
+export const RENT_METHODS: Option[] = [
+  { value: "cash", label: "Espèces" },
+  { value: "mobile_money", label: "Mobile Money" },
+  { value: "bank_transfer", label: "Virement bancaire" },
+  { value: "check", label: "Chèque" },
+  { value: "other", label: "Autre" },
+];
+
+export const INVOICE_STATUSES: Option[] = [
+  { value: "unpaid", label: "Impayée" },
+  { value: "partial", label: "Partielle" },
+  { value: "paid", label: "Payée" },
+  { value: "cancelled", label: "Annulée" },
+];
+
+export const CHARGE_CATEGORIES: Option[] = [
+  { value: "water", label: "Eau" },
+  { value: "electricity", label: "Électricité" },
+  { value: "internet", label: "Internet" },
+  { value: "waste", label: "Ordures" },
+  { value: "building_maintenance", label: "Entretien de l'immeuble" },
+  { value: "common", label: "Parties communes" },
+  { value: "other", label: "Autre" },
+];
+
+export const CHARGE_FREQUENCIES: Option[] = [
+  { value: "one_time", label: "Ponctuelle" },
+  { value: "monthly", label: "Mensuelle" },
+  { value: "quarterly", label: "Trimestrielle" },
+  { value: "annual", label: "Annuelle" },
+];
+
+export const CHARGE_STATUSES: Option[] = [
+  { value: "pending", label: "À payer" },
+  { value: "paid", label: "Payée" },
+  { value: "cancelled", label: "Annulée" },
+];
+
+/** Catégories de dépenses proposées (la base accepte toute catégorie non vide). */
+export const EXPENSE_CATEGORIES: string[] = [
+  "Réparation",
+  "Entretien",
+  "Taxe / impôt",
+  "Assurance",
+  "Gardiennage",
+  "Eau / électricité",
+  "Frais de gestion",
+  "Autre",
+];

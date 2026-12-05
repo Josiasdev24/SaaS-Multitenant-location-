@@ -19,6 +19,10 @@ const PRINT_CSS = `
   @page { size: A4 portrait; margin: 8mm; }
   html, body { background: #fff !important; }
 
+  /* Pages avec leur propre document (reçu…) : seule la zone #print-area s'imprime */
+  body:has(#print-area) main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+  body:has(#print-area) main > :not(#print-area) { display: none !important; }
+
   /* Pages ordinaires : tout ce qui n'a pas sa propre zone #print-area */
   body:not(:has(#print-area)) main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
   body:not(:has(#print-area)) main > * + * { margin-top: 10px !important; }
@@ -97,7 +101,11 @@ export function PrintButton() {
   return (
     <div className="ml-auto flex items-center gap-3 print:hidden">
       <label className="hidden cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground md:flex">
-        <input type="checkbox" checked={landscape} onChange={(e) => setLandscape(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={landscape}
+          onChange={(e) => setLandscape(e.target.checked)}
+        />
         Paysage
       </label>
       <button
