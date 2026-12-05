@@ -55,7 +55,6 @@ Fait ici : contrôle statique des imports / exports, `vercel.json` et script `bu
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.
 - Tableau de bord et rapports : fonctions SQL à écrire (Phases 4 à 6), calculées depuis les vraies données.
 - Cible de déploiement : `vite.config.ts` passe par `@lovable.dev/vite-tanstack-config` (cible Cloudflare par défaut) ; à régler pour Vercel au premier déploiement.
-- Dépendance `xlsx` 0.18.5 : version ancienne avec des failles connues ; à remplacer ou mettre à jour.
 - Avant production : politique de mots de passe Supabase, limitation de débit sur l'inscription, relecture finale de sécurité.
 
 ## Base de données — modifications par rapport au prompt
