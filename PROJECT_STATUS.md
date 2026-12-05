@@ -1,6 +1,6 @@
 # PROJECT_STATUS — SaaS immobilier
 
-Dernière mise à jour : 2026-12-04 — Phases 3 à 7 écrites, Phase 8 partielle (recette, déploiement) — rien n'a été compilé ici faute de réseau.
+Dernière mise à jour : 2026-12-05 — Phases 1 à 8 écrites. Build + contrôle TypeScript PASSENT sur Vercel (premier déploiement en ligne, projet Supabase de test `immo-test` avec les 10 migrations). La recette manuelle (`docs/QA.md`) n'a PAS encore été faite : aucun écran n'a été essayé dans un navigateur.
 
 ## Décisions prises
 - Départ du code scolaire, adapté. Nouveau dépôt GitHub et nouveau projet Supabase (compte Supabase séparé).
@@ -21,7 +21,7 @@ Dernière mise à jour : 2026-12-04 — Phases 3 à 7 écrites, Phase 8 partiell
 
 ## Phase 3 — écrite, non vérifiée par un build
 Écrans : connexion / inscription / mot de passe oublié (`/auth`), création de l'espace (`/onboarding`), abonnement avec déclaration de paiement et historique (`/abonnement`), paramètres de l'organisation (`/parametres`), espace plateforme minimal (`/plateforme` : paiements à vérifier avec validation ou refus motivé, suspension / réactivation d'abonnement, blocage de compte, statistiques ; c'est un morceau de la Phase 7, nécessaire pour vérifier les paiements). Bandeau de lecture seule selon l'état d'abonnement. `/` redirige vers `/abonnement` (pas de faux tableau de bord).
-**Limite importante** : l'environnement de travail n'a pas accès au réseau (`bun install` impossible), donc `bun run build` et la vérification TypeScript complète n'ont PAS pu être lancés. Seules la syntaxe (TS1xxx) et la mise en forme (prettier) ont été vérifiées ; les types ont été relus à la main. `routeTree.gen.ts` est écrit à la main (il sera régénéré au premier `vite build`). **Premier geste à faire avec le réseau : `bun install && bun run build`, corriger les erreurs éventuelles.**
+**Build** : l'environnement de travail n'a pas de réseau (`bun install` impossible). Le build a donc été lancé par Vercel (2026-12-05) : `vite build` OK avec la cible Nitro `vercel`, et la vérification TypeScript a d'abord signalé ~15 erreurs (propriété `requireProperty` absente, `exactOptionalPropertyTypes`, import manquant, chemins de menu), toutes corrigées ; le dernier déploiement est READY. `routeTree.gen.ts` reste écrit à la main (le build passe avec).
 Logo de l'organisation : ajouté dans Paramètres (non testé en conditions réelles). Reste : test avec un vrai projet Supabase.
 
 ## Phase 4 — écrite, non vérifiée par un build
@@ -49,12 +49,12 @@ Logo de l'organisation : ajouté dans Paramètres (non testé en conditions rée
 
 ## Phase 8 — partielle
 Fait ici : contrôle statique des imports / exports, `vercel.json` et script `build:vercel` (cible Nitro à confirmer au premier déploiement), guide de déploiement dans `README.md`, scénario de recette `docs/QA.md`, dépendance `xlsx` retirée.
-**Reste, et ne peut se faire qu'avec le réseau : `bun install && bun run build`, recette sur un vrai projet Supabase, déploiement Vercel.**
+Fait : build Vercel OK (cible Nitro confirmée), migrations 0001 à 0010 appliquées sur le projet Supabase de test, variables `VITE_*` posées sur Vercel.
+**Reste : recette manuelle sur ce déploiement (`docs/QA.md`, 2 propriétaires + super-admin), premier super-admin (`supabase/bootstrap/first_super_admin.sql`), projet Supabase de production séparé.**
 
 ## En attente
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.
 - Tableau de bord et rapports : fonctions SQL à écrire (Phases 4 à 6), calculées depuis les vraies données.
-- Cible de déploiement : `vite.config.ts` passe par `@lovable.dev/vite-tanstack-config` (cible Cloudflare par défaut) ; à régler pour Vercel au premier déploiement.
 - Avant production : politique de mots de passe Supabase, limitation de débit sur l'inscription, relecture finale de sécurité.
 
 ## Base de données — modifications par rapport au prompt
@@ -64,11 +64,13 @@ Voir `supabase/README.md` (section « Écarts par rapport au prompt maître »).
 - Aucun connu dans la base de données. Limite : `generate_rent_invoice` ne calcule pas de prorata pour un premier mois partiel (facture au loyer plein).
 
 ## Sécurité
-- Testée sur PostgreSQL local avec une simulation de Supabase (rôles, auth.uid(), storage). Pas encore testée sur un vrai projet Supabase : à faire dès qu'il existe (appliquer les migrations puis rejouer les tests sur une base de test).
+- Testée sur PostgreSQL local avec une simulation de Supabase : 190 vérifications, 0 échec (migrations 0001 à 0010). Sur le vrai projet de test : migrations appliquées, 23 tables toutes avec RLS, 62 politiques, 3 buckets privés ; les conseils de sécurité Supabase ne signalent que les fonctions volontairement appelables (chacune revérifie l'appelant). Les tests d'isolation n'ont pas été rejoués sur le vrai projet.
 - Concurrence : verrou sur la facture à chaque paiement et compteur de reçus verrouillé ; non testés en parallèle réel.
 
 ## Déploiement
-- Rien de déployé. Dépôt GitHub et projet Supabase à créer.
+- Vercel : projet `immo-saas` (équipe josias15), relié au dépôt GitHub ; chaque push sur `main` redéploie. Variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` posées.
+- Supabase : projet de test `immo-test` (`ashiawbcbrkeddvhfjkz`, eu-west-3). Pas encore de projet de production. Le projet scolaire n'a pas été touché.
+- À vérifier : protection de déploiement Vercel (accès par connexion Vercel) ; à désactiver pour que de vrais clients puissent ouvrir l'application.
 
 ## Prochaine tâche
-Build réel (`bun install && bun run build`) pour valider la Phase 3, puis Phase 4 (tableau de bord, propriétés, logements, locataires, baux). Voir TASKS.md.
+Recette manuelle (`docs/QA.md`) sur le déploiement de test, création du premier super-admin, puis projet Supabase de production et mise en vente. Voir TASKS.md.
