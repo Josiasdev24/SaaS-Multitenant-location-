@@ -33,4 +33,11 @@
 - [ ] `bun run build` et test sur un vrai projet Supabase.
 
 ## Phase 8 — Qualité
-- [ ] Tests RLS sur un vrai projet Supabase de test, responsive, gestion d'erreurs, build de production, déploiement Vercel (cible de build à régler).
+- [x] Contrôle statique : tous les imports et exports du code applicatif se résolvent ; props des composants vérifiées.
+- [x] Configuration Vercel (`vercel.json`, script `build:vercel`) — non éprouvée.
+- [x] Scénario de recette manuel : `docs/QA.md`.
+- [ ] `bun install && bun run build` ; corriger les erreurs TypeScript.
+- [ ] Recette `docs/QA.md` sur un projet Supabase de test ; régénérer `types.ts` depuis ce projet.
+- [ ] Déploiement Vercel (cible Nitro à confirmer), puis test en production avec deux comptes.
+- [x] Dépendance `xlsx` retirée (inutilisée, faille connue) ; `bun.lock` se mettra à jour au premier `bun install`.
+- [ ] Limitation de débit sur l'inscription (réglages Supabase Auth).

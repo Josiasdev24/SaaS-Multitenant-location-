@@ -1,6 +1,6 @@
 # PROJECT_STATUS — SaaS immobilier
 
-Dernière mise à jour : 2026-12-04 — Phase 7 écrite (administration de la plateforme) — NON compilée ici.
+Dernière mise à jour : 2026-12-04 — Phases 3 à 7 écrites, Phase 8 partielle (recette, déploiement) — rien n'a été compilé ici faute de réseau.
 
 ## Décisions prises
 - Départ du code scolaire, adapté. Nouveau dépôt GitHub et nouveau projet Supabase (compte Supabase séparé).
@@ -46,6 +46,10 @@ Non fait dans cette phase : téléversement du logo de l'organisation, test avec
 - Espace plateforme (`/plateforme`, lien « Espace plateforme » dans le menu pour le super-admin) : statistiques complètes par état d'abonnement, paiements à vérifier (valider / refuser avec motif), historique des paiements vérifiés et refusés, organisations avec recherche, suspension / réactivation d'abonnement et blocage de compte, dernières inscriptions, activité récente des comptes.
 - Le super-admin ne voit jamais les données métier : les fonctions `admin_*` ne renvoient que des informations de compte et d'abonnement (testé en Phase 2). Aucune migration nouvelle.
 - Non fait : création du premier super-admin depuis l'interface (volontaire : script `supabase/bootstrap/first_super_admin.sql`), prolongation manuelle d'un abonnement sans paiement.
+
+## Phase 8 — partielle
+Fait ici : contrôle statique des imports / exports, `vercel.json` et script `build:vercel` (cible Nitro à confirmer au premier déploiement), guide de déploiement dans `README.md`, scénario de recette `docs/QA.md`, dépendance `xlsx` retirée.
+**Reste, et ne peut se faire qu'avec le réseau : `bun install && bun run build`, recette sur un vrai projet Supabase, déploiement Vercel.**
 
 ## En attente
 - Notifications automatiques (échéances, retards, baux qui expirent, rappels d'abonnement) : tâche planifiée `pg_cron` à écrire (Phase 6). Aujourd'hui, `notifications` est prête mais personne ne la remplit.
