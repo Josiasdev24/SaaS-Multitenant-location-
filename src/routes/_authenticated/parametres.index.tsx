@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
   BUTTON_CLASS,
+  BUTTON_OUTLINE_CLASS,
   INPUT_CLASS,
   LoadingBlock,
   PageHeader,

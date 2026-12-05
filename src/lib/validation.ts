@@ -141,10 +141,10 @@ export const leaseSchema = z
 /** Transforme les champs texte vides en null pour la base. */
 export function emptyToNull<T extends Record<string, unknown>>(
   values: T,
-): { [K in keyof T]: T[K] | null } {
+): { [K in keyof T]-?: Exclude<T[K], undefined | ""> | null } {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(values)) out[k] = v === "" || v === undefined ? null : v;
-  return out as { [K in keyof T]: T[K] | null };
+  return out as { [K in keyof T]-?: Exclude<T[K], undefined | ""> | null };
 }
 
 /** Lit un FormData en objet simple de chaînes. */

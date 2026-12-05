@@ -52,7 +52,7 @@ function PropertiesPage() {
   const create = useMutation({
     mutationFn: async (form: FormData) => {
       const v = parseOrThrow(propertySchema, formToObject(form));
-      const { error } = await supabase.from("properties").insert(emptyToNull(v) as typeof v);
+      const { error } = await supabase.from("properties").insert(emptyToNull(v));
       throwIfError(error);
     },
     onSuccess: () => {

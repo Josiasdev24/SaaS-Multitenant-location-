@@ -47,7 +47,7 @@ function TenantsPage() {
   const save = useMutation({
     mutationFn: async (input: { id: string | null; form: FormData }) => {
       const v = parseOrThrow(tenantSchema, formToObject(input.form));
-      const row = emptyToNull(v) as typeof v;
+      const row = emptyToNull(v);
       const { error } = input.id
         ? await supabase.from("tenants").update(row).eq("id", input.id)
         : await supabase.from("tenants").insert(row);

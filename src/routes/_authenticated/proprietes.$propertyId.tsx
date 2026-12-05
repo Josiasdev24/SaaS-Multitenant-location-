@@ -97,7 +97,7 @@ function PropertyPage() {
       const v = parseOrThrow(propertySchema, formToObject(form));
       const { error } = await supabase
         .from("properties")
-        .update(emptyToNull(v) as typeof v)
+        .update(emptyToNull(v))
         .eq("id", propertyId);
       throwIfError(error);
     },

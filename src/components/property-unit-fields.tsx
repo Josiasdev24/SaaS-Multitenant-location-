@@ -7,9 +7,12 @@ import { useRefData } from "@/lib/ref-data";
 export function PropertyUnitFields({
   propertyId,
   unitId,
+  requireProperty = false,
 }: {
-  propertyId?: string | null;
-  unitId?: string | null;
+  propertyId?: string | null | undefined;
+  unitId?: string | null | undefined;
+  /** Propriété obligatoire (ex. demande de maintenance) au lieu d'optionnelle. */
+  requireProperty?: boolean;
 }) {
   const ref = useRefData();
   const [property, setProperty] = useState(propertyId ?? "");

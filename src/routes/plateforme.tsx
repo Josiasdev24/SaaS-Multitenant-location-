@@ -148,7 +148,7 @@ function PlatformPage() {
       const { error } = await supabase.rpc("admin_verify_subscription_payment", {
         p_payment: input.id,
         p_approve: input.approve,
-        p_reason: input.reason,
+        ...(input.reason !== undefined ? { p_reason: input.reason } : {}),
       });
       if (error) throw new Error(error.message);
       return input.approve;

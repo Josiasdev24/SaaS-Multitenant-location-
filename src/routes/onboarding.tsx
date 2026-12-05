@@ -49,12 +49,13 @@ function OnboardingPage() {
       return;
     }
     setBusy(true);
-    const { error: rpcError } = await supabase.rpc("create_organization", {
+    const args: { p_name: string; p_phone?: string; p_email?: string; p_address?: string } = {
       p_name: values.name,
-      p_phone: values.phone,
-      p_email: values.email || undefined,
-      p_address: values.address,
-    });
+    };
+    if (values.phone) args.p_phone = values.phone;
+    if (values.email) args.p_email = values.email;
+    if (values.address) args.p_address = values.address;
+    const { error: rpcError } = await supabase.rpc("create_organization", args);
     if (rpcError) {
       setBusy(false);
       toast.error("Création impossible", { description: rpcError.message });

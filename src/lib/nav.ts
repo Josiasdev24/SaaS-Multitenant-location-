@@ -11,6 +11,9 @@ export type NavPath =
   | "/paiements"
   | "/charges"
   | "/depenses"
+  | "/maintenance"
+  | "/documents"
+  | "/rapports"
   | "/abonnement"
   | "/parametres";
 
