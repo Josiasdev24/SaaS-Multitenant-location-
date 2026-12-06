@@ -2,21 +2,19 @@ import { useRef, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ArrowLeft, Bath, BedDouble, DoorOpen, ImagePlus, MapPin, Ruler, Users, Wallet } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import {
   BUTTON_CLASS,
   BUTTON_OUTLINE_CLASS,
-  EmptyRow,
+  EmptyState,
   ErrorBlock,
+  Kpi,
+  KpiGrid,
   LoadingBlock,
-  PageHeader,
-  Panel,
   Section,
-  TableWrap,
   Tag,
-  Td,
-  Th,
 } from "@/components/kit";
 import { FormDialog, SelectField, TextField } from "@/components/form-dialog";
 import { throwIfError } from "@/lib/db-errors";
@@ -265,18 +263,53 @@ function PropertyPage() {
   const editingUnit = unitDialog?.id ? units.find((u) => u.id === unitDialog.id) : undefined;
   const ro = { disabled: !canWrite, title: canWrite ? undefined : "Espace en lecture seule" };
 
+  const cover = images.find((i) => i.is_primary && i.url) ?? images.find((i) => i.url);
+  const activeUnits = units.filter((u) => u.status !== "inactive");
+  const occupied = activeUnits.filter((u) => u.is_occupied).length;
+  const monthlyTotal = activeUnits.reduce((sum, u) => sum + Number(u.monthly_rent ?? 0), 0);
+  const place = [property.address, property.neighborhood, property.city].filter(Boolean).join(", ");
+
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title={property.name}
-        subtitle={`${labelOf(PROPERTY_TYPES, property.property_type)} · ${[property.address, property.neighborhood, property.city].filter(Boolean).join(", ") || "adresse non renseignée"}`}
-        right={
+    <div className="space-y-6 md:space-y-8">
+      <Link
+        to="/proprietes"
+        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Toutes les propriétés
+      </Link>
+
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
+        <div className="relative h-44 bg-secondary sm:h-60">
+          {cover?.url ? (
+            <img
+              src={cover.url}
+              alt={`Photo de ${property.name}`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-primary/50">
+              <ImagePlus className="h-10 w-10" strokeWidth={1.25} aria-hidden="true" />
+              <span className="text-[13px]">Ajoutez une photo pour personnaliser cette fiche</span>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-start justify-between gap-4 p-4 md:p-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-[24px] md:text-[28px]">{property.name}</h1>
+              <Tag tone="accent">{labelOf(PROPERTY_TYPES, property.property_type)}</Tag>
+              {property.status === "archived" ? <Tag>Archivée</Tag> : null}
+            </div>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[14px] text-muted-foreground">
+              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {place || "Adresse non renseignée"}
+            </p>
+            {property.description ? (
+              <p className="mt-3 max-w-2xl text-[14px]">{property.description}</p>
+            ) : null}
+          </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              className={BUTTON_OUTLINE_CLASS}
-              {...ro}
-              onClick={() => setEditingProperty(true)}
-            >
+            <button className={BUTTON_OUTLINE_CLASS} {...ro} onClick={() => setEditingProperty(true)}>
               Modifier
             </button>
             <button
@@ -287,7 +320,7 @@ function PropertyPage() {
               {property.status === "archived" ? "Réactiver" : "Archiver"}
             </button>
             <button
-              className={BUTTON_OUTLINE_CLASS}
+              className={`${BUTTON_OUTLINE_CLASS} text-late`}
               {...ro}
               onClick={() =>
                 window.confirm(`Supprimer définitivement « ${property.name} » ?`) &&
@@ -297,14 +330,24 @@ function PropertyPage() {
               Supprimer
             </button>
           </div>
-        }
-      />
-      {property.status === "archived" ? <Tag>Propriété archivée</Tag> : null}
-      {property.description ? (
-        <Panel>
-          <p className="text-[13px]">{property.description}</p>
-        </Panel>
-      ) : null}
+        </div>
+      </div>
+
+      <KpiGrid>
+        <Kpi label="Logements" value={activeUnits.length} icon={DoorOpen} />
+        <Kpi
+          label="Occupés"
+          value={`${occupied} / ${activeUnits.length}`}
+          icon={Users}
+          tone="ok"
+          hint={
+            activeUnits.length > 0
+              ? `${Math.round((occupied / activeUnits.length) * 100)} % d'occupation`
+              : undefined
+          }
+        />
+        <Kpi label="Loyers mensuels (tous logements)" value={money(monthlyTotal)} icon={Wallet} tone="info" />
+      </KpiGrid>
 
       <Section
         title="Logements"
@@ -314,54 +357,75 @@ function PropertyPage() {
           </button>
         }
       >
-        <TableWrap>
-          <thead>
-            <tr>
-              <Th>N°</Th>
-              <Th>Type</Th>
-              <Th>Loyer</Th>
-              <Th>Occupation</Th>
-              <Th>Statut</Th>
-              <Th />
-            </tr>
-          </thead>
-          <tbody>
-            {units.length === 0 ? (
-              <EmptyRow colSpan={6} label="Aucun logement dans cette propriété." />
-            ) : null}
+        {units.length === 0 ? (
+          <EmptyState
+            icon={DoorOpen}
+            title="Aucun logement dans cette propriété"
+            description="Ajoutez chaque appartement, chambre, boutique ou maison à louer. Vous pourrez ensuite y rattacher un locataire par un bail."
+          />
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {units.map((u) => (
-              <tr key={u.id ?? ""} className="border-t border-border">
-                <Td className="font-medium">{u.unit_number}</Td>
-                <Td>{labelOf(UNIT_TYPES, u.unit_type)}</Td>
-                <Td>{money(u.monthly_rent)}</Td>
-                <Td>
+              <li
+                key={u.id ?? ""}
+                className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-[15px] font-bold">{u.unit_number}</h3>
+                    <p className="text-[13px] text-muted-foreground">{labelOf(UNIT_TYPES, u.unit_type)}</p>
+                  </div>
                   {u.is_occupied ? <Tag tone="ok">Occupé</Tag> : <Tag tone="partial">Vacant</Tag>}
-                </Td>
-                <Td>{labelOf(UNIT_STATUSES, u.status)}</Td>
-                <Td className="text-right">
-                  <button
-                    className="mr-3 text-[12px] underline disabled:opacity-40"
-                    {...ro}
-                    onClick={() => u.id && setUnitDialog({ id: u.id })}
-                  >
-                    Modifier
-                  </button>
-                  <button
-                    className="text-[12px] text-late underline disabled:opacity-40"
-                    {...ro}
-                    onClick={() =>
-                      u.id &&
-                      window.confirm(`Supprimer le logement « ${u.unit_number} » ?`) &&
-                      deleteUnit.mutate(u.id)
-                    }
-                  >
-                    Supprimer
-                  </button>
-                </Td>
-              </tr>
+                </div>
+                <div className="num-display text-[20px]">
+                  {money(u.monthly_rent)} <span className="text-[12px] font-medium text-muted-foreground">/ mois</span>
+                </div>
+                {u.bedrooms || u.bathrooms || u.surface_area ? (
+                  <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+                    {u.bedrooms ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <BedDouble className="h-4 w-4" aria-hidden="true" /> {u.bedrooms} ch.
+                      </span>
+                    ) : null}
+                    {u.bathrooms ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Bath className="h-4 w-4" aria-hidden="true" /> {u.bathrooms} sdb
+                      </span>
+                    ) : null}
+                    {u.surface_area ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Ruler className="h-4 w-4" aria-hidden="true" /> {u.surface_area} m²
+                      </span>
+                    ) : null}
+                  </p>
+                ) : null}
+                <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-3 text-[13px]">
+                  <span className="text-muted-foreground">{labelOf(UNIT_STATUSES, u.status)}</span>
+                  <span className="flex items-center gap-3">
+                    <button
+                      className="font-medium text-primary hover:underline disabled:opacity-40"
+                      {...ro}
+                      onClick={() => u.id && setUnitDialog({ id: u.id })}
+                    >
+                      Modifier
+                    </button>
+                    <button
+                      className="font-medium text-late hover:underline disabled:opacity-40"
+                      {...ro}
+                      onClick={() =>
+                        u.id &&
+                        window.confirm(`Supprimer le logement « ${u.unit_number} » ?`) &&
+                        deleteUnit.mutate(u.id)
+                      }
+                    >
+                      Supprimer
+                    </button>
+                  </span>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </TableWrap>
+          </ul>
+        )}
       </Section>
 
       <Section
@@ -391,48 +455,54 @@ function PropertyPage() {
         }
       >
         {images.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">Aucune photo.</p>
-        ) : null}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {images.map((img) => (
-            <figure
-              key={img.id}
-              className="overflow-hidden rounded-lg border border-border bg-card"
-            >
-              {img.url ? (
-                <img
-                  src={img.url}
-                  alt={img.caption ?? property.name}
-                  className="aspect-[4/3] w-full object-cover"
-                />
-              ) : (
-                <div className="aspect-[4/3] bg-muted" />
-              )}
-              <figcaption className="flex items-center justify-between gap-2 p-2 text-[11px]">
-                {img.is_primary ? (
-                  <Tag tone="ok">Principale</Tag>
+          <EmptyState
+            icon={ImagePlus}
+            title="Aucune photo pour l'instant"
+            description="Une belle photo de la façade apparaîtra sur la liste de vos propriétés. Formats image, 5 Mo maximum chacune."
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+            {images.map((img) => (
+              <figure
+                key={img.id}
+                className="overflow-hidden rounded-xl border border-border bg-card shadow-card"
+              >
+                {img.url ? (
+                  <img
+                    src={img.url}
+                    alt={img.caption ?? property.name}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover"
+                  />
                 ) : (
-                  <button
-                    className="underline disabled:opacity-40"
-                    {...ro}
-                    onClick={() => makePrimary.mutate(img.id)}
-                  >
-                    Définir principale
-                  </button>
+                  <div className="aspect-[4/3] bg-muted" />
                 )}
-                <button
-                  className="text-late underline disabled:opacity-40"
-                  {...ro}
-                  onClick={() =>
-                    window.confirm("Supprimer cette photo ?") && removeImage.mutate(img)
-                  }
-                >
-                  Supprimer
-                </button>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+                <figcaption className="flex items-center justify-between gap-2 p-2.5 text-[12px]">
+                  {img.is_primary ? (
+                    <Tag tone="ok">Principale</Tag>
+                  ) : (
+                    <button
+                      className="font-medium text-primary hover:underline disabled:opacity-40"
+                      {...ro}
+                      onClick={() => makePrimary.mutate(img.id)}
+                    >
+                      Définir principale
+                    </button>
+                  )}
+                  <button
+                    className="font-medium text-late hover:underline disabled:opacity-40"
+                    {...ro}
+                    onClick={() =>
+                      window.confirm("Supprimer cette photo ?") && removeImage.mutate(img)
+                    }
+                  >
+                    Supprimer
+                  </button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
       </Section>
 
       <FormDialog

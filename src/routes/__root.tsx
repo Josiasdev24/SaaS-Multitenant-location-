@@ -37,8 +37,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  const err = error instanceof Error ? error : undefined;
-  console.error(error);
+    console.error(error);
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
@@ -53,12 +52,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Une erreur est survenue. Vous pouvez réessayer ou revenir à l'accueil.
         </p>
-        {/* DIAGNOSTIC TEMPORAIRE : détail technique de l'erreur, à retirer après correction. */}
-        <pre className="mt-4 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted p-3 text-left text-[11px] text-foreground">
-          {String(err?.message ?? error)}
-          {"\n\n"}
-          {String(err?.stack ?? "").split("\n").slice(0, 6).join("\n")}
-        </pre>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {

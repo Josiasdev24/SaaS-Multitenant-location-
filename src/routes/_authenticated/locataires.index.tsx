@@ -2,18 +2,17 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Mail, MessageCircle, Phone, Search, Users } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import {
+  Avatar,
   BUTTON_CLASS,
-  EmptyRow,
+  EmptyState,
   ErrorBlock,
   LoadingBlock,
   PageHeader,
   Pagination,
-  TableWrap,
-  Td,
-  Th,
 } from "@/components/kit";
 import { FormDialog, SelectField, TextField } from "@/components/form-dialog";
 import { throwIfError } from "@/lib/db-errors";
@@ -27,6 +26,15 @@ export const Route = createFileRoute("/_authenticated/locataires/")({
   head: () => ({ meta: [{ title: "Locataires" }] }),
   component: TenantsPage,
 });
+
+/** Lien WhatsApp si le numéro est au format international (+228… ou 00228…). */
+function whatsappLink(phone: string | null): string | null {
+  if (!phone) return null;
+  const trimmed = phone.trim();
+  if (!trimmed.startsWith("+") && !trimmed.startsWith("00")) return null;
+  const digits = trimmed.replace(/\D/g, "").replace(/^00/, "");
+  return digits.length >= 8 ? `https://wa.me/${digits}` : null;
+}
 
 function TenantsPage() {
   const { data: user } = useCurrentUser();
@@ -97,77 +105,124 @@ function TenantsPage() {
           </button>
         }
       />
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Rechercher (nom, téléphone, e-mail)…"
-        className="h-10 w-full max-w-sm rounded-md border border-border bg-card px-3 text-[14px]"
-      />
+      <div className="relative max-w-sm">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"
+          aria-hidden="true"
+        />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Rechercher (nom, téléphone, e-mail)…"
+          aria-label="Rechercher un locataire"
+          className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-[14px]"
+        />
+      </div>
       {tenants.isPending ? <LoadingBlock /> : null}
       {tenants.error ? <ErrorBlock message={tenants.error.message} /> : null}
       {tenants.data ? (
-        <TableWrap
-          footer={
-            <>
+        pager.pageItems.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title={search ? "Aucun résultat" : "Ajoutez votre premier locataire"}
+            description={
+              search
+                ? "Essayez un autre nom ou numéro."
+                : "Enregistrez son nom et son téléphone : vous pourrez ensuite l'associer à un logement par un bail."
+            }
+            action={
+              !search && canWrite ? (
+                <button className={BUTTON_CLASS} onClick={() => setDialog({ id: null })}>
+                  Ajouter un locataire
+                </button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {pager.pageItems.map((t) => {
+                const wa = whatsappLink(t.phone);
+                return (
+                  <li
+                    key={t.id}
+                    className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-card"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar name={t.full_name} className="h-11 w-11 text-[13px]" />
+                      <div className="min-w-0">
+                        <h2 className="truncate text-[15px] font-bold tracking-tight">{t.full_name}</h2>
+                        <p className="truncate text-[13px] text-muted-foreground">
+                          {t.identification_number
+                            ? `${labelOf(ID_TYPES, t.identification_type)} ${t.identification_number}`
+                            : "Pièce d'identité non renseignée"}
+                        </p>
+                      </div>
+                    </div>
+                    <dl className="space-y-1.5 text-[13px]">
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />
+                        <dt className="sr-only">Téléphone</dt>
+                        <dd className="num truncate">{t.phone ?? "—"}</dd>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />
+                        <dt className="sr-only">E-mail</dt>
+                        <dd className="truncate">{t.email ?? "—"}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                      {t.phone ? (
+                        <a
+                          href={`tel:${t.phone.replace(/[^\d+]/g, "")}`}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-input px-3 text-[13px] font-medium hover:bg-muted"
+                        >
+                          <Phone className="h-4 w-4" aria-hidden="true" /> Appeler
+                        </a>
+                      ) : null}
+                      {wa ? (
+                        <a
+                          href={wa}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-input px-3 text-[13px] font-medium hover:bg-muted"
+                        >
+                          <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
+                        </a>
+                      ) : null}
+                      <span className="ml-auto flex items-center gap-3">
+                        <button
+                          className="text-[13px] font-medium text-primary hover:underline disabled:opacity-40"
+                          {...ro}
+                          onClick={() => setDialog({ id: t.id })}
+                        >
+                          Modifier
+                        </button>
+                        <button
+                          className="text-[13px] font-medium text-late hover:underline disabled:opacity-40"
+                          {...ro}
+                          onClick={() =>
+                            window.confirm(`Supprimer « ${t.full_name} » ?`) && remove.mutate(t.id)
+                          }
+                        >
+                          Supprimer
+                        </button>
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
               <span>{pager.totalItems} locataire(s)</span>
               <Pagination
                 page={pager.page}
                 totalPages={pager.totalPages}
                 onPageChange={pager.setPage}
               />
-            </>
-          }
-        >
-          <thead>
-            <tr>
-              <Th>Nom</Th>
-              <Th>Téléphone</Th>
-              <Th>E-mail</Th>
-              <Th>Pièce d'identité</Th>
-              <Th />
-            </tr>
-          </thead>
-          <tbody>
-            {pager.pageItems.length === 0 ? (
-              <EmptyRow
-                colSpan={5}
-                label={
-                  search ? "Aucun résultat." : "Aucun locataire. Ajoutez votre premier locataire."
-                }
-              />
-            ) : null}
-            {pager.pageItems.map((t) => (
-              <tr key={t.id} className="border-t border-border">
-                <Td className="font-medium">{t.full_name}</Td>
-                <Td>{t.phone ?? "—"}</Td>
-                <Td>{t.email ?? "—"}</Td>
-                <Td>
-                  {t.identification_number
-                    ? `${labelOf(ID_TYPES, t.identification_type)} ${t.identification_number}`
-                    : "—"}
-                </Td>
-                <Td className="text-right">
-                  <button
-                    className="mr-3 text-[12px] underline disabled:opacity-40"
-                    {...ro}
-                    onClick={() => setDialog({ id: t.id })}
-                  >
-                    Modifier
-                  </button>
-                  <button
-                    className="text-[12px] text-late underline disabled:opacity-40"
-                    {...ro}
-                    onClick={() =>
-                      window.confirm(`Supprimer « ${t.full_name} » ?`) && remove.mutate(t.id)
-                    }
-                  >
-                    Supprimer
-                  </button>
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
+            </div>
+          </>
+        )
       ) : null}
 
       <FormDialog
