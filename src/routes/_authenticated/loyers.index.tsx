@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Receipt } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import {
   BUTTON_CLASS,
   EmptyRow,
+  EmptyState,
   ErrorBlock,
   INPUT_CLASS,
   Kpi,
@@ -255,6 +257,99 @@ function RentPage() {
       {invoices.isPending ? <LoadingBlock /> : null}
       {invoices.error ? <ErrorBlock message={invoices.error.message} /> : null}
       {invoices.data ? (
+        <>
+        <ul className="space-y-3 md:hidden">
+          {pager.pageItems.length === 0 ? (
+            <li>
+              <EmptyState
+                icon={Receipt}
+                title={mode === "month" ? "Aucune facture pour ce mois" : "Aucun impayé en retard"}
+                description={
+                  mode === "month"
+                    ? "Utilisez « Générer les factures du mois » pour créer les loyers de vos baux en cours."
+                    : "Tous vos loyers échus sont réglés."
+                }
+              />
+            </li>
+          ) : null}
+          {pager.pageItems.map((i) => {
+            const balance = i.amount_due - i.amount_paid;
+            const overdue = isOverdue(i);
+            return (
+              <li key={i.id} className="rounded-xl border border-border bg-card p-4 shadow-card">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-[15px] font-bold">{ref.tenantName(i.tenant_id)}</div>
+                    <div className="truncate text-[13px] text-muted-foreground">
+                      {ref.unitLabel(i.unit_id)} · échéance le {dateFr(i.due_date)}
+                    </div>
+                  </div>
+                  <Tag
+                    tone={
+                      i.status === "paid"
+                        ? "ok"
+                        : overdue
+                          ? "late"
+                          : i.status === "partial"
+                            ? "partial"
+                            : "neutral"
+                    }
+                  >
+                    {overdue ? "En retard" : labelOf(INVOICE_STATUSES, i.status)}
+                  </Tag>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
+                  <div>
+                    <div className="text-muted-foreground">Montant</div>
+                    <div className="num text-[14px] font-semibold">{money(i.amount_due)}</div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Payé</div>
+                    <div className="num text-[14px] font-semibold text-ok">{money(i.amount_paid)}</div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Solde</div>
+                    <div className="num text-[14px] font-semibold">{money(balance)}</div>
+                  </div>
+                </div>
+                {(balance > 0 && i.status !== "cancelled") ||
+                (i.status === "unpaid" && i.amount_paid === 0) ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+                    {balance > 0 && i.status !== "cancelled" ? (
+                      <button className={`${BUTTON_CLASS} h-9`} {...ro} onClick={() => setPaying(i)}>
+                        Encaisser
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    {i.status === "unpaid" && i.amount_paid === 0 ? (
+                      <button
+                        className="text-[13px] font-medium text-late hover:underline disabled:opacity-40"
+                        {...ro}
+                        onClick={() =>
+                          window.confirm("Annuler cette facture ?") && cancelInvoice.mutate(i.id)
+                        }
+                      >
+                        Annuler
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="md:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
+            <span>{pager.totalItems} facture(s)</span>
+            <Pagination
+              page={pager.page}
+              totalPages={pager.totalPages}
+              onPageChange={pager.setPage}
+            />
+          </div>
+        </div>
+          <div className="hidden md:block">
         <TableWrap
           minWidth={860}
           footer={
@@ -353,6 +448,8 @@ function RentPage() {
             })}
           </tbody>
         </TableWrap>
+          </div>
+        </>
       ) : null}
 
       <FormDialog

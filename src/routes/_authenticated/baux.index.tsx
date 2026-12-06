@@ -2,19 +2,17 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Building2, CalendarDays, FileSignature, User } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import {
   BUTTON_CLASS,
-  EmptyRow,
+  EmptyState,
   ErrorBlock,
   LoadingBlock,
   PageHeader,
   Pagination,
-  TableWrap,
   Tag,
-  Td,
-  Th,
 } from "@/components/kit";
 import { FormDialog, SelectField, TextField } from "@/components/form-dialog";
 import { throwIfError } from "@/lib/db-errors";
@@ -156,7 +154,7 @@ function LeasesPage() {
           id="lease-filter"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="h-9 rounded-md border border-border bg-card px-2 text-[13px]"
+          className="h-9 rounded-lg border border-input bg-card px-2 text-[13px]"
         >
           <option value="active">Baux en cours</option>
           <option value="expired">Baux expirés</option>
@@ -167,70 +165,86 @@ function LeasesPage() {
       {data.isPending ? <LoadingBlock /> : null}
       {data.error ? <ErrorBlock message={data.error.message} /> : null}
       {data.data ? (
-        <TableWrap
-          minWidth={820}
-          footer={
-            <>
+        pager.pageItems.length === 0 ? (
+          <EmptyState
+            icon={FileSignature}
+            title="Aucun bail"
+            description={
+              filter === "active"
+                ? "Un bail relie un locataire à un logement et génère les loyers. Créez-le dès que vous avez ajouté un logement et un locataire."
+                : "Aucun bail ne correspond à ce filtre."
+            }
+          />
+        ) : (
+          <>
+            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {pager.pageItems.map((l) => (
+                <li
+                  key={l.id}
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h2 className="flex items-center gap-1.5 truncate text-[15px] font-bold tracking-tight">
+                        <Building2 className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />
+                        {unitLabel(l.unit_id)}
+                      </h2>
+                      <p className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-muted-foreground">
+                        <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {tenantName(l.tenant_id)}
+                      </p>
+                    </div>
+                    <Tag tone={l.status === "active" ? "ok" : "neutral"}>
+                      {labelOf(LEASE_STATUSES, l.status)}
+                    </Tag>
+                  </div>
+                  <div>
+                    <div className="num-display text-[22px]">{money(l.monthly_rent)}</div>
+                    <div className="text-[12px] text-muted-foreground">
+                      {labelOf(PAYMENT_FREQUENCIES, l.payment_frequency)} · échéance le{" "}
+                      {l.payment_due_day}
+                    </div>
+                  </div>
+                  <dl className="space-y-1 text-[13px]">
+                    <div className="flex items-center gap-2">
+                      <CalendarDays className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />
+                      <dt className="sr-only">Période</dt>
+                      <dd>
+                        {dateFr(l.start_date)} → {l.end_date ? dateFr(l.end_date) : "sans fin"}
+                      </dd>
+                    </div>
+                    <div className="text-muted-foreground">
+                      Caution : <span className="num text-foreground">{money(l.deposit_amount)}</span>
+                    </div>
+                  </dl>
+                  {l.status === "active" ? (
+                    <div className="mt-auto border-t border-border pt-3 text-right">
+                      <button
+                        className="text-[13px] font-medium text-late hover:underline disabled:opacity-40"
+                        {...ro}
+                        onClick={() =>
+                          window.confirm(
+                            `Résilier le bail de ${tenantName(l.tenant_id)} (${unitLabel(l.unit_id)}) ?`,
+                          ) && terminate.mutate(l)
+                        }
+                      >
+                        Résilier ce bail
+                      </button>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground">
               <span>{pager.totalItems} bail(aux)</span>
               <Pagination
                 page={pager.page}
                 totalPages={pager.totalPages}
                 onPageChange={pager.setPage}
               />
-            </>
-          }
-        >
-          <thead>
-            <tr>
-              <Th>Logement</Th>
-              <Th>Locataire</Th>
-              <Th>Période</Th>
-              <Th>Loyer</Th>
-              <Th>Caution</Th>
-              <Th>Statut</Th>
-              <Th />
-            </tr>
-          </thead>
-          <tbody>
-            {pager.pageItems.length === 0 ? <EmptyRow colSpan={7} label="Aucun bail." /> : null}
-            {pager.pageItems.map((l) => (
-              <tr key={l.id} className="border-t border-border">
-                <Td className="font-medium">{unitLabel(l.unit_id)}</Td>
-                <Td>{tenantName(l.tenant_id)}</Td>
-                <Td>
-                  {dateFr(l.start_date)} → {l.end_date ? dateFr(l.end_date) : "sans fin"}
-                </Td>
-                <Td>
-                  {money(l.monthly_rent)}{" "}
-                  <span className="text-faint">
-                    · {labelOf(PAYMENT_FREQUENCIES, l.payment_frequency)}, le {l.payment_due_day}
-                  </span>
-                </Td>
-                <Td>{money(l.deposit_amount)}</Td>
-                <Td>
-                  <Tag tone={l.status === "active" ? "ok" : "neutral"}>
-                    {labelOf(LEASE_STATUSES, l.status)}
-                  </Tag>
-                </Td>
-                <Td className="text-right">
-                  {l.status === "active" ? (
-                    <button
-                      className="text-[12px] text-late underline disabled:opacity-40"
-                      {...ro}
-                      onClick={() =>
-                        window.confirm(
-                          `Résilier le bail de ${tenantName(l.tenant_id)} (${unitLabel(l.unit_id)}) ?`,
-                        ) && terminate.mutate(l)
-                      }
-                    >
-                      Résilier
-                    </button>
-                  ) : null}
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
+            </div>
+          </>
+        )
       ) : null}
 
       <FormDialog
