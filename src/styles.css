@@ -199,6 +199,61 @@ main textarea:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
 }
 
+/* Tableaux sur téléphone : une fiche par ligne, libellé de colonne devant chaque valeur.
+   (screen uniquement : l'impression garde le vrai tableau) */
+@media screen and (max-width: 767px) {
+  .responsive-table {
+    min-width: 0 !important;
+    display: block;
+  }
+  .responsive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .responsive-table tbody {
+    display: block;
+  }
+  .responsive-table tbody tr {
+    display: block;
+    padding: 12px 16px;
+  }
+  .responsive-table tbody tr td {
+    display: block;
+    position: relative;
+    min-height: 24px;
+    padding: 3px 0 3px 42% !important;
+    text-align: left;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .responsive-table tbody tr td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 38%;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .responsive-table tbody tr td:first-child {
+    padding-left: 0 !important;
+    padding-bottom: 6px !important;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .responsive-table tbody tr td:not([data-label]):not(:first-child) {
+    padding-left: 0 !important;
+    padding-top: 10px !important;
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+    text-align: right;
+  }
+}
+
 /* À l'impression : pas de fonds colorés, texte noir lisible en noir et blanc */
 @media print {
   main h1 {

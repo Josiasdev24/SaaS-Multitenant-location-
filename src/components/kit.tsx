@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Inbox, TriangleAlert, type LucideIcon } from "lucide-react";
 
 import { initials } from "@/lib/format";
@@ -276,6 +276,11 @@ export function Tag({
 
 /* ----------------------------------------------------------------- tables */
 
+/**
+ * Tableau avec défilement horizontal sur grand écran ; sur téléphone, chaque ligne devient une
+ * fiche lisible (voir `.responsive-table` dans styles.css). Les libellés des colonnes sont
+ * recopiés sur les cellules (data-label) pour s'afficher devant chaque valeur.
+ */
 export function TableWrap({
   children,
   footer,
@@ -285,10 +290,26 @@ export function TableWrap({
   footer?: ReactNode;
   minWidth?: number;
 }) {
+  const tableRef = useRef<HTMLTableElement>(null);
+  useEffect(() => {
+    const table = tableRef.current;
+    if (!table) return;
+    const heads = Array.from(table.querySelectorAll("thead th")).map(
+      (h) => h.textContent?.trim() ?? "",
+    );
+    table.querySelectorAll("tbody tr").forEach((row) => {
+      Array.from(row.children).forEach((cell, i) => {
+        if (!(cell instanceof HTMLTableCellElement)) return;
+        const label = heads[i];
+        if (i === 0 || !label || cell.colSpan > 1) cell.removeAttribute("data-label");
+        else cell.setAttribute("data-label", label);
+      });
+    });
+  });
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
       <div className="overflow-x-auto">
-        <table className="w-full text-[14px]" style={{ minWidth }}>
+        <table ref={tableRef} className="responsive-table w-full text-[14px]" style={{ minWidth }}>
           {children}
         </table>
       </div>
