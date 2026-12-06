@@ -79,3 +79,7 @@ Recette manuelle (`docs/QA.md`) sur le déploiement de test, création du premie
 - Fait : design system (`design-system/MASTER.md`, tokens dans `src/styles.css`), kit partagé (`components/kit.tsx`), menu latéral clair groupé avec icônes et carte d'abonnement (`app-shell.tsx`, `lib/nav.ts`), tableau de bord (taux d'encaissement, anneau d'occupation, alerte impayés, listes avec avatars, parcours de démarrage), page de connexion, onboarding, liste des propriétés (barre d'occupation), bandeau d'abonnement. Build Vercel OK.
 - Aucune migration, aucune règle RLS ni logique métier modifiée.
 - Reste : balayage visuel des autres pages (elles héritent des tokens et du kit), intégration des références de design du propriétaire, vérification visuelle par le propriétaire (pas de navigateur côté assistant).
+
+### Mise à jour (2026-12-06, soir)
+- Fait : écran d'erreur de diagnostic retiré ; liste des propriétés en galerie avec photo de couverture ; fiche propriété refaite (photo, indicateurs, logements en cartes) ; locataires en cartes (Appeler, WhatsApp si numéro international) ; menu mobile et états vides corrigés. Build Vercel OK.
+- Reste : baux, loyers, paiements, charges, dépenses, maintenance, documents, rapports en cartes sur mobile ; pages Conditions/Confidentialité ; limitation des tentatives de connexion ; projet Supabase de production ; réglages e-mail Supabase (tableau de bord) ; recette de bout en bout.
