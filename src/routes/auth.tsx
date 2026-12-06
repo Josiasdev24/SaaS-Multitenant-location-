@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { Building2, FileSignature, Receipt, ShieldCheck } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { BUTTON_CLASS, INPUT_CLASS } from "@/components/kit";
@@ -156,28 +157,60 @@ function AuthPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
-        <div className="font-serif text-[22px]">Gestion locative</div>
-        <div className="max-w-md">
-          <div className="h-1 w-14 bg-brand-red" />
-          <h1 className="mt-5 font-serif text-[38px] leading-[1.08] tracking-tight">
-            Vos biens, vos locataires,
-            <br />
-            vos loyers.
-          </h1>
-          <p className="mt-4 text-[14px] leading-relaxed text-primary-foreground/80">
-            Un espace privé pour chaque propriétaire : baux, quittances, impayés et entretien au
-            même endroit.
-          </p>
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
+        <div className="flex items-center gap-2.5 text-[18px] font-bold">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-foreground/15">
+            <Building2 className="h-5 w-5" aria-hidden="true" />
+          </span>
+          Gestion locative
         </div>
-        <p className="font-serif text-[15px] italic text-primary-foreground/80">
-          Vos données ne sont visibles que par vous.
-        </p>
+        <div className="max-w-md">
+          <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-tight">
+            Vos biens, vos locataires, vos loyers.
+          </h1>
+          <p className="mt-4 text-[15px] leading-relaxed text-primary-foreground/80">
+            Un espace privé pour chaque propriétaire, pour suivre l'essentiel sans tableur.
+          </p>
+          <ul className="mt-8 space-y-4">
+            {[
+              [Receipt, "Loyers et quittances", "Encaissements, retards et reçus au même endroit."],
+              [FileSignature, "Baux et échéances", "Vous savez quel bail se termine, et quand."],
+              [ShieldCheck, "Données privées", "Vos informations ne sont visibles que par vous."],
+            ].map(([Icon, t, d]) => {
+              const I = Icon as typeof Receipt;
+              return (
+                <li key={t as string} className="flex gap-3">
+                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/15">
+                    <I className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-[14px] font-semibold">{t as string}</span>
+                    <span className="block text-[13px] text-primary-foreground/75">{d as string}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 400 120"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full text-primary-foreground/10"
+          preserveAspectRatio="xMidYMax slice"
+        >
+          <g fill="currentColor">
+            <rect x="20" y="50" width="60" height="70" />
+            <rect x="90" y="20" width="70" height="100" />
+            <rect x="170" y="60" width="50" height="60" />
+            <rect x="230" y="35" width="80" height="85" />
+            <rect x="320" y="65" width="60" height="55" />
+          </g>
+        </svg>
       </div>
 
       <div className="flex items-center justify-center bg-card px-5 py-12">
         <div className="w-full max-w-sm">
-          <h2 className="font-serif text-[26px] tracking-tight text-brand-blue">{title}</h2>
+          <h2 className="text-[26px] font-bold tracking-tight">{title}</h2>
 
           {mode === "login" ? (
             <form onSubmit={login} className="mt-7 space-y-4">

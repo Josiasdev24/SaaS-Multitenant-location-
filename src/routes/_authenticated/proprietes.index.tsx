@@ -12,6 +12,7 @@ import {
   PageHeader,
   Pagination,
   TableWrap,
+  ProgressBar,
   Tag,
   Td,
   Th,
@@ -154,7 +155,23 @@ function PropertiesPage() {
                   </Td>
                   <Td>{labelOf(PROPERTY_TYPES, p.property_type)}</Td>
                   <Td>{[p.address, p.neighborhood, p.city].filter(Boolean).join(", ") || "—"}</Td>
-                  <Td>{p.unitCount === 0 ? "—" : `${p.occupied} occupé(s) / ${p.unitCount}`}</Td>
+                  <Td>
+                    {p.unitCount === 0 ? (
+                      "—"
+                    ) : (
+                      <div className="w-36">
+                        <div className="num mb-1 text-[12px] text-muted-foreground">
+                          {p.occupied} occupé(s) / {p.unitCount}
+                        </div>
+                        <ProgressBar
+                          value={p.occupied}
+                          max={p.unitCount}
+                          label={`Occupation : ${p.occupied} sur ${p.unitCount}`}
+                          className="h-1.5"
+                        />
+                      </div>
+                    )}
+                  </Td>
                   <Td>
                     {p.status === "archived" ? <Tag>Archivée</Tag> : <Tag tone="ok">Active</Tag>}
                   </Td>

@@ -3,17 +3,18 @@
 @import "tw-animate-css";
 
 /*
- * Design system
- * Charte officielle : le bleu domine (navigation, titres, en-têtes de tableaux,
- * boutons) ; le rouge et le bleu ciel sont des accents francs, pas timides.
- * Les rôles sémantiques garantissent le contraste à l'écran et à l'impression.
+ * Design system — voir design-system/MASTER.md.
+ * Émeraude profond + blanc chaud, un seul accent chaud. Les couleurs de statut
+ * (ok / partiel / retard) ne portent jamais seules le sens : toujours un libellé.
+ * Aucune couleur écrite en dur dans les pages : on passe par ces tokens.
  */
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 10px);
 
   --font-sans: var(--font-body);
   --font-serif: var(--font-display);
@@ -38,67 +39,66 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* tokens spécifiques au registre */
   --color-panel: var(--panel);
   --color-faint: var(--faint);
   --color-ok: var(--ok);
   --color-partial: var(--partial);
   --color-late: var(--late);
-
-  /* identité de l'établissement */
-  --color-brand-blue: var(--brand-blue);
-  --color-brand-blue-foreground: var(--brand-blue-foreground);
-  --color-brand-red: var(--brand-red);
-  --color-brand-red-foreground: var(--brand-red-foreground);
-  --color-brand-sky: var(--brand-sky);
-  --color-brand-sky-foreground: var(--brand-sky-foreground);
+  --color-info: var(--info);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-print-paper: var(--print-paper);
   --color-print-ink: var(--print-ink);
 }
 
+@theme {
+  --shadow-card: 0 1px 2px oklch(0.25 0.02 190 / 0.05), 0 10px 28px -18px oklch(0.25 0.02 190 / 0.22);
+  --shadow-pop: 0 2px 6px oklch(0.25 0.02 190 / 0.08), 0 18px 40px -16px oklch(0.25 0.02 190 / 0.28);
+}
+
 :root {
   --radius: 0.5rem;
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-body: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* blanc teinté de bleu */
-  --background: oklch(0.965 0.02 248);
+  /* surfaces : blanc chaud, cartes blanches */
+  --background: oklch(0.985 0.004 100);
   --panel: oklch(1 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.035 261);
+  --card-foreground: oklch(0.235 0.02 190);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.035 261);
-  --foreground: oklch(0.22 0.035 261);
+  --popover-foreground: oklch(0.235 0.02 190);
+  --foreground: oklch(0.235 0.02 190);
 
-  /* bleu principal #2450A2 : navigation, boutons principaux, liens */
-  --primary: oklch(0.4485 0.1417 261.45);
+  /* émeraude profond : actions, liens, élément actif (6,5:1 sur blanc) */
+  --primary: oklch(0.47 0.09 180);
   --primary-foreground: oklch(1 0 0);
-  --ring: oklch(0.6567 0.1212 224.34);
+  --ring: oklch(0.58 0.1 180);
 
-  /* identité de l'établissement */
-  --brand-blue: oklch(0.4485 0.1417 261.45);
-  --brand-blue-foreground: oklch(1 0 0);
-  --brand-red: oklch(0.5701 0.2118 30.04);
-  --brand-red-foreground: oklch(1 0 0);
-  --brand-sky: oklch(0.6567 0.1212 224.34);
-  --brand-sky-foreground: oklch(0.19 0.045 240);
+  /* teinte douce du principal : fond d'élément actif, survols */
+  --secondary: oklch(0.955 0.03 180);
+  --secondary-foreground: oklch(0.33 0.07 182);
+  --accent: oklch(0.955 0.03 180);
+  --accent-foreground: oklch(0.33 0.07 182);
 
-  --secondary: oklch(0.92 0.05 230);
-  --secondary-foreground: oklch(0.25 0.08 250);
-  --muted: oklch(0.94 0.025 250);
-  --muted-foreground: oklch(0.45 0.04 258);
-  --accent: oklch(0.5701 0.2118 30.04);
-  --accent-foreground: oklch(1 0 0);
+  /* l'unique accent chaud (terre cuite) */
+  --highlight: oklch(0.68 0.15 55);
+  --highlight-foreground: oklch(0.25 0.05 50);
 
-  --faint: oklch(0.57 0.035 258);
-  --ok: oklch(0.46 0.12 152);
-  --partial: oklch(0.56 0.14 76);
-  --late: oklch(0.46 0.18 28);
-  --destructive: oklch(0.42 0.19 27);
+  --muted: oklch(0.965 0.006 100);
+  --muted-foreground: oklch(0.46 0.015 190);
+  --faint: oklch(0.55 0.015 190);
+
+  /* statuts */
+  --ok: oklch(0.5 0.13 150);
+  --partial: oklch(0.5 0.12 65);
+  --late: oklch(0.52 0.19 20);
+  --info: oklch(0.52 0.12 240);
+  --destructive: oklch(0.52 0.19 22);
   --destructive-foreground: oklch(1 0 0);
 
-  --border: oklch(0.85 0.03 253);
-  --input: oklch(0.85 0.03 253);
+  --border: oklch(0.91 0.008 100);
+  --input: oklch(0.88 0.01 100);
   --print-paper: oklch(1 0 0);
   --print-ink: oklch(0 0 0);
 }
@@ -108,97 +108,101 @@
     border-color: var(--color-border);
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
 
   h1,
   h2.display {
     font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* anneau de focus visible partout (accessibilité) */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"],
+  select,
+  summary,
+  a {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
   }
 }
 
 @layer components {
+  /* petite légende au-dessus d'un chiffre */
   .label-caps {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--color-faint);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
   }
+  /* grand chiffre : montants alignés, jamais de sérif */
   .num-display {
     font-family: var(--font-display);
-    line-height: 1;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-    color: var(--color-primary);
+    color: var(--color-foreground);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/*
- * Accents de la charte, hors couches pour l'emporter sur les utilitaires.
- * Limités à <main> : la page de connexion et la barre latérale ont leur propre style.
- */
 ::selection {
-  background: color-mix(in oklab, var(--brand-sky) 40%, white);
+  background: color-mix(in oklab, var(--primary) 22%, white);
 }
 
-/* Titres de page : bleu, avec un trait rouge */
+/* Titres de page */
 main h1 {
-  color: var(--primary);
-}
-main h1::after {
-  content: "";
-  display: block;
-  width: 48px;
-  height: 4px;
-  margin-top: 10px;
-  border-radius: 2px;
-  background: var(--brand-red);
+  color: var(--foreground);
 }
 
-/* En-têtes de tableaux : bandeau bleu */
+/* Tableaux : en-tête discret, survol léger */
 main table thead {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--muted);
 }
 main table thead th {
-  color: var(--primary-foreground);
+  color: var(--muted-foreground);
 }
-
-/* Survol des lignes : bleu ciel léger */
+main table tbody tr {
+  transition: background-color 150ms ease;
+}
 main table tbody tr:hover {
-  background: color-mix(in oklab, var(--brand-sky) 14%, transparent);
+  background: color-mix(in oklab, var(--primary) 4%, transparent);
 }
 
-/* Cartes d'indicateurs : liseré bleu, bleu ciel, rouge en alternance */
-main .bg-card:has(> .label-caps + .num-display) {
-  box-shadow: inset 0 4px 0 var(--primary);
-}
-main .bg-card:has(> .label-caps + .num-display):nth-child(3n + 2) {
-  box-shadow: inset 0 4px 0 var(--brand-sky);
-}
-main .bg-card:has(> .label-caps + .num-display):nth-child(3n) {
-  box-shadow: inset 0 4px 0 var(--brand-red);
-}
-
-/* Champs : halo bleu ciel au focus */
+/* Champs : halo émeraude au focus */
 main input:focus-visible,
 main select:focus-visible,
 main textarea:focus-visible {
   outline: none;
-  border-color: var(--brand-sky);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-sky) 35%, transparent);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
 }
 
 /* À l'impression : pas de fonds colorés, texte noir lisible en noir et blanc */
 @media print {
   main h1 {
     color: #000;
-  }
-  main h1::after {
-    background: #000;
   }
   main table thead {
     background: none;
@@ -210,15 +214,12 @@ main textarea:focus-visible {
   main table tbody tr:hover {
     background: none;
   }
-  main .bg-card:has(> .label-caps + .num-display) {
-    box-shadow: none !important;
-  }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -226,12 +227,37 @@ main textarea:focus-visible {
   }
 }
 
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 @utility rise {
-  animation: rise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: rise 0.35s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@utility skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    color-mix(in oklab, var(--muted) 55%, white) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: var(--radius-md);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise {
+  .rise,
+  .skeleton {
     animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
   }
 }

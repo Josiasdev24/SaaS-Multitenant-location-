@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { Inbox, TriangleAlert, type LucideIcon } from "lucide-react";
+
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------- structures */
@@ -13,14 +16,14 @@ export function PageHeader({
   right?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="font-serif text-[28px] leading-none tracking-tight md:text-[34px]">
-          {title}
-        </h1>
-        {subtitle ? <p className="mt-2 text-[13px] text-muted-foreground">{subtitle}</p> : null}
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-[26px] leading-tight md:text-[30px]">{title}</h1>
+        {subtitle ? (
+          <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">{subtitle}</p>
+        ) : null}
       </div>
-      {right}
+      {right ? <div className="flex flex-wrap items-center gap-2">{right}</div> : null}
     </div>
   );
 }
@@ -37,9 +40,7 @@ export function Section({
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          {title}
-        </h2>
+        <h2 className="text-[15px] font-semibold tracking-tight text-foreground">{title}</h2>
         {action}
       </div>
       {children}
@@ -49,7 +50,56 @@ export function Section({
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("rounded-lg border border-border bg-card p-5", className)}>{children}</div>
+    <div className={cn("rounded-xl border border-border bg-card p-5 shadow-card", className)}>
+      {children}
+    </div>
+  );
+}
+
+/** Pastille ronde portant une icône (tuiles, états vides). */
+export function IconChip({
+  icon: Icon,
+  tone = "primary",
+  className,
+}: {
+  icon: LucideIcon;
+  tone?: "primary" | "ok" | "late" | "partial" | "info" | "neutral";
+  className?: string;
+}) {
+  const tones: Record<string, string> = {
+    primary: "bg-primary/10 text-primary",
+    ok: "bg-ok/10 text-ok",
+    late: "bg-late/10 text-late",
+    partial: "bg-partial/10 text-partial",
+    info: "bg-info/10 text-info",
+    neutral: "bg-muted text-muted-foreground",
+  };
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+        tones[tone],
+        className,
+      )}
+    >
+      <Icon className="h-[18px] w-[18px]" />
+    </span>
+  );
+}
+
+/** Rond avec les initiales d'une personne. */
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground",
+        className,
+      )}
+    >
+      {initials(name)}
+    </span>
   );
 }
 
@@ -57,7 +107,7 @@ export function Panel({ children, className }: { children: ReactNode; className?
 
 export function KpiGrid({ children }: { children: ReactNode }) {
   return (
-    <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3 xl:grid-cols-4">
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
       {children}
     </section>
   );
@@ -68,19 +118,26 @@ export function Kpi({
   value,
   hint,
   span,
+  icon,
+  tone = "primary",
   children,
 }: {
   label: string;
   value?: ReactNode;
   hint?: ReactNode;
   span?: string;
+  icon?: LucideIcon;
+  tone?: "primary" | "ok" | "late" | "partial" | "info" | "neutral";
   children?: ReactNode;
 }) {
   return (
-    <div className={cn("bg-card p-4", span)}>
-      <div className="label-caps">{label}</div>
-      {value !== undefined ? <div className="num-display mt-2 text-[28px]">{value}</div> : null}
-      {hint ? <div className="mt-2 text-[12px] text-muted-foreground">{hint}</div> : null}
+    <div className={cn("rise rounded-xl border border-border bg-card p-4 shadow-card", span)}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="label-caps">{label}</div>
+        {icon ? <IconChip icon={icon} tone={tone} className="-mr-1 -mt-1" /> : null}
+      </div>
+      {value !== undefined ? <div className="num-display mt-2 text-[26px]">{value}</div> : null}
+      {hint ? <div className="mt-1.5 text-[12px] text-muted-foreground">{hint}</div> : null}
       {children}
     </div>
   );
@@ -97,6 +154,96 @@ export function Meter({ segments }: { segments: { value: number; className: stri
   );
 }
 
+/** Barre de progression accessible (valeur / maximum). */
+export function ProgressBar({
+  value,
+  max,
+  label,
+  tone = "primary",
+  className,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  tone?: "primary" | "ok" | "late" | "partial";
+  className?: string;
+}) {
+  const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+  const bar: Record<string, string> = {
+    primary: "bg-primary",
+    ok: "bg-ok",
+    late: "bg-late",
+    partial: "bg-partial",
+  };
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      className={cn("h-2 overflow-hidden rounded-full bg-muted", className)}
+    >
+      <div
+        className={cn("h-full rounded-full transition-[width] duration-700 ease-out", bar[tone])}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
+/** Anneau (ex. taux d'occupation). Le texte central est fourni par l'appelant. */
+export function Donut({
+  value,
+  max,
+  label,
+  children,
+  size = 128,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  children?: ReactNode;
+  size?: number;
+}) {
+  const stroke = 12;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="relative inline-flex items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-muted"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${c * pct} ${c}`}
+          className="stroke-primary transition-[stroke-dasharray] duration-700 ease-out"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /* ----------------------------------------------------------------- badges */
 
 export function Tag({
@@ -104,7 +251,7 @@ export function Tag({
   tone = "neutral",
 }: {
   children: ReactNode;
-  tone?: "neutral" | "ok" | "late" | "partial" | "accent";
+  tone?: "neutral" | "ok" | "late" | "partial" | "accent" | "info";
 }) {
   const tones: Record<string, string> = {
     neutral: "bg-muted text-muted-foreground",
@@ -112,14 +259,16 @@ export function Tag({
     late: "bg-late/10 text-late",
     partial: "bg-partial/10 text-partial",
     accent: "bg-primary/10 text-primary",
+    info: "bg-info/10 text-info",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-medium",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium",
         tones[tone],
       )}
     >
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
       {children}
     </span>
   );
@@ -137,14 +286,14 @@ export function TableWrap({
   minWidth?: number;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
       <div className="overflow-x-auto">
-        <table className="w-full text-[13px]" style={{ minWidth }}>
+        <table className="w-full text-[14px]" style={{ minWidth }}>
           {children}
         </table>
       </div>
       {footer ? (
-        <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-[11px] text-faint">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[12px] text-muted-foreground">
           {footer}
         </div>
       ) : null}
@@ -154,19 +303,14 @@ export function TableWrap({
 
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <th
-      className={cn(
-        "px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-faint",
-        className,
-      )}
-    >
+    <th className={cn("px-4 py-3 text-left text-[12px] font-semibold tracking-wide", className)}>
       {children}
     </th>
   );
 }
 
 export function Td({ children, className }: { children?: ReactNode; className?: string }) {
-  return <td className={cn("px-4 py-3", className)}>{children}</td>;
+  return <td className={cn("px-4 py-3.5 align-middle", className)}>{children}</td>;
 }
 
 export function Pagination({
@@ -185,18 +329,18 @@ export function Pagination({
         type="button"
         onClick={() => onPageChange(Math.max(1, page - 1))}
         disabled={page <= 1}
-        className="h-7 rounded-md border border-border px-2.5 text-[11px] font-medium hover:bg-muted disabled:opacity-40"
+        className="h-8 rounded-lg border border-input bg-card px-3 text-[12px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
       >
         Précédent
       </button>
-      <span>
+      <span className="num">
         Page {page} / {totalPages}
       </span>
       <button
         type="button"
         onClick={() => onPageChange(Math.min(totalPages, page + 1))}
         disabled={page >= totalPages}
-        className="h-7 rounded-md border border-border px-2.5 text-[11px] font-medium hover:bg-muted disabled:opacity-40"
+        className="h-8 rounded-lg border border-input bg-card px-3 text-[12px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
       >
         Suivant
       </button>
@@ -207,8 +351,11 @@ export function Pagination({
 export function EmptyRow({ colSpan, label }: { colSpan: number; label: string }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-4 py-10 text-center text-[13px] text-muted-foreground">
-        {label}
+      <td colSpan={colSpan} className="px-4 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <IconChip icon={Inbox} tone="neutral" className="h-11 w-11 rounded-full" />
+          <span className="max-w-sm text-[14px]">{label}</span>
+        </div>
       </td>
     </tr>
   );
@@ -216,28 +363,64 @@ export function EmptyRow({ colSpan, label }: { colSpan: number; label: string })
 
 /* ------------------------------------------------------------------ états */
 
+/** État vide d'une page ou d'une section : icône, message, action éventuelle. */
+export function EmptyState({
+  icon = Inbox,
+  title,
+  description,
+  action,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-input bg-card px-6 py-12 text-center">
+      <IconChip icon={icon} tone="primary" className="h-12 w-12 rounded-full" />
+      <p className="text-[15px] font-semibold">{title}</p>
+      {description ? <p className="max-w-md text-[14px] text-muted-foreground">{description}</p> : null}
+      {action}
+    </div>
+  );
+}
+
 export function LoadingBlock({ label = "Chargement…" }: { label?: string }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-4 py-10 text-center text-[13px] text-muted-foreground">
-      {label}
+    <div role="status" aria-live="polite" className="space-y-3">
+      <span className="sr-only">{label}</span>
+      <div className="skeleton h-24" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="skeleton h-20" />
+        <div className="skeleton h-20" />
+        <div className="skeleton h-20" />
+        <div className="skeleton h-20" />
+      </div>
+      <div className="skeleton h-40" />
     </div>
   );
 }
 
 export function ErrorBlock({ message }: { message?: string }) {
   return (
-    <div className="rounded-lg border border-late/30 bg-late/5 px-4 py-6 text-[13px] text-late">
-      Impossible de charger ces données.{" "}
-      {message ? <span className="text-late/80">{message}</span> : null}
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-xl border border-late/30 bg-late/5 px-4 py-4 text-[14px] text-late"
+    >
+      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div>
+        Impossible de charger ces données.{" "}
+        {message ? <span className="text-late/80">{message}</span> : null}
+      </div>
     </div>
   );
 }
 
 export function NoAccess() {
   return (
-    <div className="rounded-lg border border-border bg-card px-4 py-10 text-center">
-      <p className="text-[15px] font-medium">Accès non autorisé</p>
-      <p className="mt-2 text-[13px] text-muted-foreground">
+    <div className="rounded-xl border border-border bg-card px-4 py-12 text-center shadow-card">
+      <p className="text-[15px] font-semibold">Accès non autorisé</p>
+      <p className="mt-2 text-[14px] text-muted-foreground">
         Votre rôle ne permet pas de consulter cette section.
       </p>
     </div>
@@ -400,8 +583,10 @@ export function Legend({
 /* ------------------------------------------------------------- formulaires */
 
 export const INPUT_CLASS =
-  "mt-1.5 h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] outline-none focus:border-primary/50 focus:ring-2 focus:ring-ring/20 disabled:opacity-60";
+  "mt-1.5 h-10 w-full rounded-lg border border-input bg-card px-3 text-[14px] outline-none transition-shadow placeholder:text-faint focus:border-primary focus:ring-2 focus:ring-ring/30 disabled:opacity-60";
 export const BUTTON_CLASS =
-  "h-10 rounded-md bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50";
 export const BUTTON_OUTLINE_CLASS =
-  "h-9 rounded-md border border-border bg-card px-3 text-[13px] font-medium transition-colors hover:bg-muted disabled:opacity-60";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-input bg-card px-3.5 text-[13px] font-medium transition-colors hover:bg-muted disabled:opacity-50";
+export const BUTTON_GHOST_CLASS =
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50";

@@ -94,7 +94,7 @@ function NotificationsPage() {
                 <div className="font-medium">
                   {!n.is_read ? (
                     <span
-                      className="mr-2 inline-block h-2 w-2 rounded-full bg-brand-red"
+                      className="mr-2 inline-block h-2 w-2 rounded-full bg-late"
                       aria-label="Non lue"
                     />
                   ) : null}

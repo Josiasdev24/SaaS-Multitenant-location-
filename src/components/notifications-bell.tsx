@@ -51,7 +51,7 @@ export function NotificationsBell() {
     >
       <Bell className="h-4 w-4" />
       {n > 0 ? (
-        <span className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-brand-red px-1 text-center text-[10px] font-semibold leading-4 text-white">
+        <span className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-late px-1 text-center text-[10px] font-semibold leading-4 text-white">
           {n > 99 ? "99+" : n}
         </span>
       ) : null}

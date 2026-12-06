@@ -71,9 +71,9 @@ function OnboardingPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-5 py-12">
       <form
         onSubmit={submit}
-        className="w-full max-w-md space-y-4 rounded-lg border border-border bg-card p-6"
+        className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 shadow-card"
       >
-        <h1 className="font-serif text-[26px] tracking-tight text-brand-blue">Créer mon espace</h1>
+        <h1 className="text-[26px]">Créer mon espace</h1>
         <p className="text-[13px] text-muted-foreground">
           Donnez un nom à votre espace (votre nom ou celui de votre société). Vous pourrez le
           modifier plus tard.
