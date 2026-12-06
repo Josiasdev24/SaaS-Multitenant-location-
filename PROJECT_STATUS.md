@@ -74,3 +74,8 @@ Voir `supabase/README.md` (section « Écarts par rapport au prompt maître »).
 
 ## Prochaine tâche
 Recette manuelle (`docs/QA.md`) sur le déploiement de test, création du premier super-admin, puis projet Supabase de production et mise en vente. Voir TASKS.md.
+
+## Refonte UI/UX (2026-12-06)
+- Fait : design system (`design-system/MASTER.md`, tokens dans `src/styles.css`), kit partagé (`components/kit.tsx`), menu latéral clair groupé avec icônes et carte d'abonnement (`app-shell.tsx`, `lib/nav.ts`), tableau de bord (taux d'encaissement, anneau d'occupation, alerte impayés, listes avec avatars, parcours de démarrage), page de connexion, onboarding, liste des propriétés (barre d'occupation), bandeau d'abonnement. Build Vercel OK.
+- Aucune migration, aucune règle RLS ni logique métier modifiée.
+- Reste : balayage visuel des autres pages (elles héritent des tokens et du kit), intégration des références de design du propriétaire, vérification visuelle par le propriétaire (pas de navigateur côté assistant).
