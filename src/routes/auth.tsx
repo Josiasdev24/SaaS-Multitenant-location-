@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Building2, FileSignature, Receipt, ShieldCheck } from "lucide-react";
@@ -21,6 +21,10 @@ export const Route = createFileRoute("/auth")({
   }),
   component: AuthPage,
 });
+
+/** Après 5 échecs de suite, on bloque le formulaire 30 s (la limite réelle reste côté Supabase Auth). */
+const MAX_LOGIN_FAILURES = 5;
+const LOGIN_LOCK_MS = 30_000;
 
 type Mode = "login" | "signup" | "forgot" | "reset";
 
@@ -45,6 +49,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [busy, setBusy] = useState(false);
+  const failures = useRef(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
   // Arrivée par le lien « mot de passe oublié » : on propose de choisir un nouveau mot de passe.
   const fromRecoveryLink =
     typeof window !== "undefined" && window.location.hash.includes("type=recovery");
@@ -64,6 +70,13 @@ function AuthPage() {
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
+    const waitMs = lockedUntil - Date.now();
+    if (waitMs > 0) {
+      toast.error("Trop de tentatives", {
+        description: `Patientez ${Math.ceil(waitMs / 1000)} secondes avant de réessayer.`,
+      });
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
@@ -75,8 +88,14 @@ function AuthPage() {
           ? "Adresse e-mail ou mot de passe incorrect."
           : error.message;
       toast.error("Connexion impossible", { description, duration: 8000 });
+      failures.current += 1;
+      if (failures.current >= MAX_LOGIN_FAILURES) {
+        failures.current = 0;
+        setLockedUntil(Date.now() + LOGIN_LOCK_MS);
+      }
       return;
     }
+    failures.current = 0;
     navigate({ to: "/", replace: true });
   }
 
@@ -286,6 +305,17 @@ function AuthPage() {
               <button type="submit" disabled={busy} className={`${BUTTON_CLASS} w-full`}>
                 {busy ? "Création…" : "Créer mon compte"}
               </button>
+              <p className="text-[12px] text-muted-foreground">
+                En créant un compte, vous acceptez les{" "}
+                <a href="/conditions" className="underline underline-offset-2">
+                  conditions d'utilisation
+                </a>{" "}
+                et la{" "}
+                <a href="/confidentialite" className="underline underline-offset-2">
+                  politique de confidentialité
+                </a>
+                .
+              </p>
               <button
                 type="button"
                 onClick={() => setMode("login")}
@@ -336,6 +366,15 @@ function AuthPage() {
               </button>
             </form>
           ) : null}
+
+          <p className="mt-10 flex gap-4 text-[12px] text-muted-foreground">
+            <a href="/conditions" className="underline underline-offset-2">
+              Conditions d'utilisation
+            </a>
+            <a href="/confidentialite" className="underline underline-offset-2">
+              Confidentialité
+            </a>
+          </p>
         </div>
       </div>
     </div>
