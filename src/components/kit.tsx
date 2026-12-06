@@ -226,7 +226,7 @@ export function Donut({
           strokeWidth={stroke}
           className="stroke-muted"
         />
-        <circle
+        {pct > 0 ? <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -235,7 +235,7 @@ export function Donut({
           strokeLinecap="round"
           strokeDasharray={`${c * pct} ${c}`}
           className="stroke-primary transition-[stroke-dasharray] duration-700 ease-out"
-        />
+        /> : null}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {children}
@@ -352,9 +352,9 @@ export function EmptyRow({ colSpan, label }: { colSpan: number; label: string })
   return (
     <tr>
       <td colSpan={colSpan} className="px-4 py-12 text-center">
-        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+        <div className="sticky left-0 flex w-[calc(100vw-5rem)] max-w-full flex-col items-center gap-3 text-muted-foreground md:mx-auto md:w-full md:max-w-md">
           <IconChip icon={Inbox} tone="neutral" className="h-11 w-11 rounded-full" />
-          <span className="max-w-sm text-[14px]">{label}</span>
+          <span className="text-[14px]">{label}</span>
         </div>
       </td>
     </tr>

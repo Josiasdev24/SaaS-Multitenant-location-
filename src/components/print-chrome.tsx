@@ -111,10 +111,11 @@ export function PrintButton() {
       <button
         type="button"
         onClick={print}
-        className="flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90"
+        aria-label="Imprimer"
+        className="flex h-9 items-center gap-2 rounded-lg border border-input bg-card px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted md:px-3.5"
       >
-        <Printer className="h-4 w-4" />
-        Imprimer
+        <Printer className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden md:inline">Imprimer</span>
       </button>
     </div>
   );

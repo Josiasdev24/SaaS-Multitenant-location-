@@ -111,9 +111,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
             </div>
           </div>
         ))}
-      </nav>
-
-      <div className="space-y-3 border-t border-border p-3">
+        <div className="space-y-3 border-t border-border pt-3">
         {sub ? (
           <Link
             to="/abonnement"
@@ -152,6 +150,10 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           ) : null}
         </div>
 
+        <ChangePasswordButton className="w-full px-2 text-left text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground" />
+        </div>
+      </nav>
+      <div className="border-t border-border p-3">
         <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
           <Avatar name={user.fullName} className="h-9 w-9" />
           <span className="min-w-0 flex-1">
@@ -172,7 +174,6 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <ChangePasswordButton className="w-full px-2 text-left text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground" />
       </div>
     </div>
   );
