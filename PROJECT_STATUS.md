@@ -84,3 +84,11 @@ Recette manuelle (`docs/QA.md`) sur le déploiement de test, création du premie
 - Fait : écran d'erreur de diagnostic retiré ; liste des propriétés en galerie avec photo de couverture ; fiche propriété refaite (photo, indicateurs, logements en cartes) ; locataires en cartes (Appeler, WhatsApp si numéro international) ; menu mobile et états vides corrigés. Build Vercel OK.
 - Reste : baux, loyers, paiements, charges, dépenses, maintenance, documents, rapports en cartes sur mobile ; pages Conditions/Confidentialité ; limitation des tentatives de connexion ; projet Supabase de production ; réglages e-mail Supabase (tableau de bord) ; recette de bout en bout.
 - 2026-12-06 : pages publiques `/conditions` et `/confidentialite` (texte général, À FAIRE RELIRE par un juriste avant ouverture commerciale ; la page Abonnement doit afficher le contact pour demandes de suppression) ; blocage de 30 s après 5 échecs de connexion (confort uniquement : la vraie limite reste celle de Supabase Auth, à vérifier/régler dans le tableau de bord). Tous les tableaux deviennent des fiches sur mobile (`.responsive-table`).
+
+## Projet Supabase de production (2026-12-07)
+- Projet `immo-prod` : id `wuqtkiuwzmarkwjabrzl`, région eu-west-3, URL https://wuqtkiuwzmarkwjabrzl.supabase.co.
+- Migrations 0001 à 0010 appliquées (dans l'ordre, sans modification). Advisor sécurité : aucune alerte bloquante.
+  - INFO `receipt_counters` et `super_admins` : RLS activée sans politique = voulu (accès uniquement via fonctions).
+  - WARN « fonctions SECURITY DEFINER exécutables par authenticated » : voulu, ce sont les RPC de l'application ; chacune revérifie l'appelant. Les fonctions internes sont déjà retirées à `authenticated`.
+- Vercel (`immo-saas`) pointe encore sur le projet de TEST (`ashiawbcbrkeddvhfjkz`) : bascule volontairement différée.
+- Reste avant la bascule : dans le tableau de bord Supabase de prod, régler Auth (Site URL, URL de redirection, « Confirm email », SMTP), puis changer VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY / VITE_SUPABASE_PROJECT_ID (cible production seulement), redéployer, créer le compte puis l'inscrire dans `super_admins`.
