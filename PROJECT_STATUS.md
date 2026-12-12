@@ -90,5 +90,5 @@ Recette manuelle (`docs/QA.md`) sur le déploiement de test, création du premie
 - Migrations 0001 à 0010 appliquées (dans l'ordre, sans modification). Advisor sécurité : aucune alerte bloquante.
   - INFO `receipt_counters` et `super_admins` : RLS activée sans politique = voulu (accès uniquement via fonctions).
   - WARN « fonctions SECURITY DEFINER exécutables par authenticated » : voulu, ce sont les RPC de l'application ; chacune revérifie l'appelant. Les fonctions internes sont déjà retirées à `authenticated`.
-- Vercel (`immo-saas`) pointe encore sur le projet de TEST (`ashiawbcbrkeddvhfjkz`) : bascule volontairement différée.
+- Vercel (projet renommé `loyera`, adresse https://loyera.vercel.app) pointe encore sur le projet de TEST (`ashiawbcbrkeddvhfjkz`) : bascule volontairement différée.
 - Reste avant la bascule : dans le tableau de bord Supabase de prod, régler Auth (Site URL, URL de redirection, « Confirm email », SMTP), puis changer VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY / VITE_SUPABASE_PROJECT_ID (cible production seulement), redéployer, créer le compte puis l'inscrire dans `super_admins`.

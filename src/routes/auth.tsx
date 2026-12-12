@@ -11,7 +11,7 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Connexion" },
+      { title: "Connexion · Loyera" },
       {
         name: "description",
         content: "Gérez vos biens, vos locataires et vos loyers depuis un espace privé.",
@@ -181,7 +181,7 @@ function AuthPage() {
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-foreground/15">
             <Building2 className="h-5 w-5" aria-hidden="true" />
           </span>
-          Gestion locative
+          Loyera
         </div>
         <div className="max-w-md">
           <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-tight">
