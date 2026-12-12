@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Building2, FileSignature, Receipt, ShieldCheck } from "lucide-react";
+import { FileSignature, Receipt, ShieldCheck } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { BUTTON_CLASS, INPUT_CLASS } from "@/components/kit";
@@ -178,8 +178,8 @@ function AuthPage() {
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
         <div className="flex items-center gap-2.5 text-[18px] font-bold">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-foreground/15">
-            <Building2 className="h-5 w-5" aria-hidden="true" />
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1.5">
+            <img src="/loyera-icon.png" alt="" className="h-full w-full object-contain" />
           </span>
           Loyera
         </div>
@@ -229,6 +229,10 @@ function AuthPage() {
 
       <div className="flex items-center justify-center bg-card px-5 py-12">
         <div className="w-full max-w-sm">
+          <div className="mb-7 flex items-center gap-2.5 lg:hidden">
+            <img src="/loyera-icon.png" alt="" className="h-10 w-10 object-contain" />
+            <span className="text-[20px] font-extrabold tracking-tight text-[#1b3a6b]">Loyera</span>
+          </div>
           <h2 className="text-[26px] font-bold tracking-tight">{title}</h2>
 
           {mode === "login" ? (
