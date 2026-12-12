@@ -92,3 +92,10 @@ Recette manuelle (`docs/QA.md`) sur le déploiement de test, création du premie
   - WARN « fonctions SECURITY DEFINER exécutables par authenticated » : voulu, ce sont les RPC de l'application ; chacune revérifie l'appelant. Les fonctions internes sont déjà retirées à `authenticated`.
 - Vercel (projet renommé `loyera`, adresse https://loyera.vercel.app) pointe encore sur le projet de TEST (`ashiawbcbrkeddvhfjkz`) : bascule volontairement différée.
 - Reste avant la bascule : dans le tableau de bord Supabase de prod, régler Auth (Site URL, URL de redirection, « Confirm email », SMTP), puis changer VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY / VITE_SUPABASE_PROJECT_ID (cible production seulement), redéployer, créer le compte puis l'inscrire dans `super_admins`.
+
+## Essai gratuit et lancement (2026-12-12)
+- Migration 0011 appliquée sur immo-prod (PAS sur immo-test) : table `platform_settings` (RLS, aucune politique), fonctions internes `_billing_enabled` / `_trial_days`, `_sub_state` modifiée, `create_organization` et `admin_verify_subscription_payment` mises à jour.
+- Réglages actuels : `billing_enabled = false` -> tout le monde écrit librement (lancement gratuit). `trial_days = 5`.
+- Le super-admin propriétaire d'une organisation a toujours l'état « active » (accès complet).
+- Pour LANCER la facturation (sur demande du propriétaire du produit) : mettre `billing_enabled = 'true'`, puis donner à chaque organisation n'ayant jamais payé un essai de 5 jours à partir de ce moment (`status='active'`, `starts_at=now()`, `expires_at=now()+5 jours`, `grace_days=0`). Les nouvelles inscriptions reçoivent ensuite l'essai automatiquement.
+- À faire : ajouter un test d'isolation pour `platform_settings` (inaccessible à `authenticated`) et régénérer `types.ts`.
